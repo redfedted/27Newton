@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>27 NEWTON — Nature Photo Journal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pixel & Monospace Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Micro+5&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cobalt: '#0000FF',
+            lime: '#EEF2FF',
+            tangerine: '#0000FF',
+            ice: '#EEF2FF',
+          },
+          fontFamily: {
+            pixel: ['"Micro 5"', 'monospace'],
+            display: ['"Cal Sans"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-surface: #FFFFFF;
+      --bg-ice: #EEF2FF;
+      --cobalt: #0000FF;
+      --white: #FFFFFF;
+      --lime: #EEF2FF;
+      --tangerine: #0000FF;
+      --ice: #EEF2FF;
+      --text-main: #0000FF;
+      --text-heading: #0000FF;
+      --text-muted: rgba(0, 0, 255, 0.72);
+      --border-color: #0000FF;
+      --shadow-color: #0000FF;
+      --dot-color: rgba(0, 0, 255, 0.08);
+      --logo-fill: #0000FF;
+      --accent-bg: #0000FF;
+      --accent-text: #FFFFFF;
+      --ticker-bg: #0000FF;
+      --ticker-text: #FFFFFF;
+      --ticker-accent: #FFFFFF;
+      --btn-primary-bg: #0000FF;
+      --btn-primary-text: #FFFFFF;
+      --active-tab-bg: #0000FF;
+      --active-tab-text: #FFFFFF;
+      --active-tab-shadow: #0000FF;
+      --modal-backdrop: rgba(0, 0, 255, 0.18);
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Space Mono', monospace;
+      /* Subtle pixel dot grid background */
+      background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+      background-size: 24px 24px;
+      overflow-x: hidden;
+    }
+
+    /* Micro 5 exclusively for logo */
+    .font-pixel {
+      font-family: 'Micro 5', monospace;
+      letter-spacing: 0.04em;
+      font-size-adjust: 0.68;
+      line-height: 1;
+    }
+
+    /* Cal Sans for main headings & titles */
+    .font-display {
+      font-family: 'Cal Sans', sans-serif;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+
+    /* Minimal crisp borders and subtle offset shadows */
+    .pixel-box {
+      border: 1.5px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 3px 3px 0px var(--shadow-color);
+      background-color: var(--bg-surface);
+    }
+
+    .pixel-box-lg {
+      border: 1.5px solid var(--border-color);
+      border-radius: 20px;
+      box-shadow: 4px 4px 0px var(--shadow-color);
+      background-color: var(--bg-surface);
+    }
+
+    .pixel-box-ice {
+      border: 1.5px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 3px 3px 0px var(--shadow-color);
+      background-color: var(--bg-ice);
+    }
+
+    .pixel-btn {
+      border: 1.5px solid var(--border-color);
+      border-radius: 9999px;
+      box-shadow: 3px 3px 0px var(--shadow-color);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease, color 0.12s ease;
+      cursor: pointer;
+    }
+
+    .pixel-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--shadow-color);
+    }
+
+    .pixel-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--shadow-color);
+    }
+
+    .pixel-btn-sm {
+      border: 1.5px solid var(--border-color);
+      border-radius: 9999px;
+      box-shadow: 2px 2px 0px var(--shadow-color);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .pixel-btn-sm:active {
+      transform: translate(1px, 1px);
+      box-shadow: 0px 0px 0px var(--shadow-color);
+    }
+
+    .active-tab {
+      background-color: var(--active-tab-bg) !important;
+      color: var(--active-tab-text) !important;
+      box-shadow: 2px 2px 0px rgba(0, 0, 255, 0.25) !important;
+    }
+
+    /* Marquee Animation */
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marquee 22s linear infinite;
+    }
+    .marquee-track:hover {
+      animation-play-state: paused;
+    }
+
+    /* Fade-in tab transition */
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-panel {
+      animation: fadeSlide 0.22s ease-out;
+    }
+
+    /* Custom checkbox */
+    .pixel-check {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border-color);
+      background: var(--bg-surface);
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .pixel-check::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      transform: scale(0);
+      transition: 0.1s transform ease-in-out;
+      background-color: var(--accent-bg);
+    }
+    .pixel-check:checked::before {
+      transform: scale(1);
+    }
+
+    /* Crisp scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-ice); border-left: 2px solid var(--border-color); }
+    ::-webkit-scrollbar-thumb { background: var(--shadow-color); }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background: var(--modal-backdrop);
+      backdrop-filter: blur(2px);
+    }
+
+    /* Camera shutter flash & pixel confetti */
+    @keyframes shutterFlash {
+      0% { opacity: 0; }
+      18% { opacity: 0.92; }
+      100% { opacity: 0; }
+    }
+    .shutter-flash {
+      position: fixed;
+      inset: 0;
+      background: #FFFFFF;
+      z-index: 80;
+      pointer-events: none;
+      animation: shutterFlash 0.42s ease-out forwards;
+    }
+    @keyframes pixelBurst {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) rotate(180deg) scale(0.4); opacity: 0; }
+    }
+    .confetti-pixel {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      background: #0000FF;
+      z-index: 85;
+      pointer-events: none;
+      animation: pixelBurst 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-lime selection:text-cobalt">
+
+  <!-- TOP TICKER MARQUEE -->
+  <div id="ticker-bar" class="bg-cobalt text-white border-b border-cobalt overflow-hidden py-1.5 text-[11px] font-mono tracking-wider select-none">
+    <div class="marquee-track">
+      <span class="mx-6">● 27 NEWTON PHOTO JOURNAL</span>
+      <span class="mx-6">★ TOUCH GRASS +10 XP</span>
+      <span class="mx-6">● NOTICE THE WEIRD & WONDERFUL</span>
+      <span class="mx-6">★ PUT ANY PHOTO ON A TEE</span>
+      <span class="mx-6">● 27 NEWTON PHOTO JOURNAL</span>
+      <span class="mx-6">★ TOUCH GRASS +10 XP</span>
+      <span class="mx-6">● NOTICE THE WEIRD & WONDERFUL</span>
+      <span class="mx-6">★ PUT ANY PHOTO ON A TEE</span>
+    </div>
+  </div>
+
+  <!-- HEADER / NAVIGATION -->
+  <header class="sticky top-0 z-40 bg-white border-b-2 border-cobalt">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Left: Brand Logo -->
+      <button onclick="switchTab('prompts')" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="leading-none">
+          <div class="brand-mark font-pixel font-bold text-3xl sm:text-4xl tracking-tighter text-cobalt transition-opacity group-hover:opacity-75">
+            27
+          </div>
+          <div class="brand-mark font-pixel font-bold text-xl sm:text-2xl tracking-tight text-cobalt -mt-1">
+            NEWTON
+          </div>
+        </div>
+        <span class="hidden sm:inline-block bg-ice text-cobalt border border-cobalt rounded-full px-2 py-0.5 text-[10px] font-mono font-bold">
+          V.01
+        </span>
+      </button>
+
+      <!-- Center/Right: Navigation Tabs + Pixel Head Icon -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+        <nav class="flex items-center gap-1.5 sm:gap-2" aria-label="Main Navigation">
+          <button id="nav-prompts" onclick="switchTab('prompts')" class="pixel-btn-sm active-tab px-3 sm:px-4 py-1.5 sm:py-2 font-mono text-xs sm:text-sm font-bold bg-white text-cobalt">
+            PROMPTS
+          </button>
+          <button id="nav-uploads" onclick="switchTab('uploads')" class="pixel-btn-sm px-3 sm:px-4 py-1.5 sm:py-2 font-mono text-xs sm:text-sm font-bold bg-white text-cobalt hover:bg-ice">
+            UPLOADS <span id="nav-upload-count" class="ml-1 text-[10px] bg-ice text-cobalt px-1.5 py-0.5 rounded-full border border-cobalt">0</span>
+          </button>
+          <button id="nav-merch" onclick="switchTab('merch')" class="pixel-btn-sm px-3 sm:px-4 py-1.5 sm:py-2 font-mono text-xs sm:text-sm font-bold bg-white text-cobalt hover:bg-ice">
+            MERCH
+          </button>
+        </nav>
+
+        <!-- Custom Pixel-Art Side-Profile Head Logo Icon (inspired by reference image) -->
+        <button onclick="openStatsToast()" title="Certified Noticer" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 border-cobalt bg-white hover:bg-ice transition-colors flex items-center justify-center shrink-0 pixel-btn-sm">
+          <svg viewBox="0 0 24 24" class="w-7 h-7 sm:w-8 sm:h-8 pixel-head-svg" fill="#0000FF" shape-rendering="crispEdges" aria-label="27 Newton Pixel Head Logo">
+            <rect x="18.5" y="7" width="1.5" height="5"/>
+            <rect x="17" y="12" width="1.5" height="2"/>
+            <rect x="15.5" y="14" width="1.5" height="4"/>
+            <rect x="17" y="18" width="1.5" height="2"/>
+            <!-- Forehead & nose profile facing left -->
+            <rect x="4.5" y="5" width="1.5" height="3"/>
+            <rect x="6" y="7.5" width="2.5" height="1.5"/>
+            <rect x="4.5" y="8" width="1.5" height="4"/>
+            <rect x="3" y="12" width="1.5" height="2"/>
+            <rect x="4.5" y="14" width="1.5" height="1.5"/>
+            <rect x="6" y="14.5" width="1.5" height="1.5"/>
+            <rect x="4.5" y="16" width="1.5" height="3"/>
+            <!-- Chin & neck -->
+            <rect x="6" y="19" width="4" height="1.5"/>
+            <rect x="10" y="18" width="1.5" height="3.5"/>
+            <rect x="11.5" y="17" width="1.5" height="1.5"/>
+            <!-- Eye pixel -->
+            <rect x="7" y="10" width="2" height="1.5"/>
+            <!-- Ear & inner line -->
+            <rect x="12.5" y="9" width="2" height="1.5"/>
+            <rect x="14.5" y="10.5" width="1.5" height="2.5"/>
+            <rect x="12.5" y="12.5" width="2" height="1.5"/>
+            <rect x="11" y="7.5" width="1.5" height="2.5"/>
+            <rect x="14" y="14" width="1.5" height="2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+    <!-- ==========================================
+         TAB 1: PROMPTS (HOME)
+         ========================================== -->
+    <section id="tab-prompts" class="tab-panel space-y-8 sm:space-y-10">
+
+      <!-- Hero Section -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-7 pixel-box-lg p-6 sm:p-8 flex flex-col justify-between bg-white relative overflow-hidden">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <span class="bg-ice text-cobalt border border-cobalt rounded-full px-3 py-1 text-[10px] font-mono font-bold inline-flex items-center gap-1.5">
+              ● FIELD JOURNAL ACTIVE
+            </span>
+            <span class="text-xs font-mono font-bold border border-cobalt rounded-full px-2.5 py-0.5 bg-white">
+              XP: <span id="user-xp">40</span>
+            </span>
+          </div>
+
+          <div>
+            <h1 class="font-display text-3xl sm:text-5xl leading-tight text-cobalt mb-4">
+              Notice the weird &amp; wonderful outside.
+            </h1>
+            <p class="text-sm sm:text-base font-mono text-cobalt/80 max-w-xl leading-relaxed mb-6">
+              Find the item, snap a photo, save it to your journal, or wear it on a tee. 27 Newton turns everyday walks into a low-stakes nature scavenger hunt.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button onclick="openUploadModal('p01')" class="pixel-btn bg-cobalt text-white font-mono text-xs sm:text-sm font-bold px-6 py-3 hover:bg-white hover:text-cobalt">
+              ★ SNAP &amp; UPLOAD
+            </button>
+            <button onclick="shufflePrompt()" class="pixel-btn bg-ice text-cobalt font-mono text-xs sm:text-sm font-bold px-5 py-3 hover:bg-cobalt hover:text-white">
+              ⇄ SHUFFLE PROMPT
+            </button>
+            <button onclick="switchTab('uploads')" class="pixel-btn bg-white text-cobalt font-mono text-xs sm:text-sm font-bold px-6 py-3 hover:bg-ice">
+              VIEW GALLERY →
+            </button>
+          </div>
+        </div>
+
+        <!-- Featured Prompt of the Day Card -->
+        <div class="lg:col-span-5 pixel-box-lg bg-ice p-6 flex flex-col justify-between relative">
+          <div class="flex items-center justify-between mb-3">
+            <span class="bg-cobalt text-white font-mono text-[10px] rounded-full px-3 py-1">
+              ★ PROMPT OF THE DAY
+            </span>
+            <span id="countdown-badge" class="bg-white border border-cobalt rounded-full text-cobalt font-mono text-xs font-bold px-2.5 py-0.5">
+              14:22:09 LEFT
+            </span>
+          </div>
+
+          <div class="my-3">
+            <div class="text-xs font-mono font-bold text-cobalt/70 mb-1">#01 // EASY • CHILL</div>
+            <h2 class="font-display text-2xl sm:text-3xl text-cobalt leading-snug mb-3">
+              A leaf shaped like a heart
+            </h2>
+            <p class="text-xs sm:text-sm font-mono text-cobalt/80 leading-relaxed">
+              Check under peepal trees, potted balconies, or sidewalk cracks. Bonus points if it's slightly nibbled by a caterpillar.
+            </p>
+          </div>
+
+          <div class="pt-4 border-t border-cobalt border-dashed flex items-center justify-between gap-3">
+            <div class="text-xs font-mono font-bold">
+              <span id="potd-count">2</span> uploads today
+            </div>
+            <button onclick="openUploadModal('p01')" class="pixel-btn bg-white text-cobalt font-mono text-xs font-bold px-4 py-2.5 hover:bg-cobalt hover:text-white">
+              + LOG THIS FIND
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Field Log Streak & Explorer Badges -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <div class="md:col-span-6 pixel-box p-5 bg-white flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-xl text-cobalt">Field Log Streak</h3>
+            <span id="streak-count-badge" class="bg-ice border border-cobalt rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold">
+              3 DAY STREAK
+            </span>
+          </div>
+          <div id="streak-grid" class="grid grid-cols-7 gap-2 mb-3">
+            <!-- Populated by JS -->
+          </div>
+          <p class="text-[11px] font-mono text-cobalt/75">Filled cobalt squares mark days you logged a photo.</p>
+        </div>
+
+        <div class="md:col-span-6 pixel-box p-5 bg-ice flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-xl text-cobalt">Explorer Badges</h3>
+            <span id="badge-count-label" class="bg-white border border-cobalt rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold">
+              0 / 4 UNLOCKED
+            </span>
+          </div>
+          <div id="badges-grid" class="flex flex-wrap gap-2">
+            <!-- Populated by JS -->
+          </div>
+          <p class="text-[11px] font-mono text-cobalt/75 mt-3">Unlock stamps by uploading, watching clouds, or requesting a tee.</p>
+        </div>
+      </div>
+
+      <!-- Prompt Grid Header -->
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-cobalt pb-3">
+        <div>
+          <h2 class="font-display text-2xl sm:text-3xl text-cobalt">Current Prompts</h2>
+          <p class="text-xs sm:text-sm font-mono mt-1 text-cobalt/80">Pick one on your next walk. Upload a photo to earn +10 XP.</p>
+        </div>
+        <div class="flex items-center gap-2 text-[10px] font-mono font-bold">
+          <span class="bg-white border border-cobalt rounded-full px-2.5 py-1">EASY</span>
+          <span class="bg-ice border border-cobalt rounded-full px-2.5 py-1">CHILL</span>
+          <span class="bg-cobalt text-white border border-cobalt rounded-full px-2.5 py-1">RARE</span>
+        </div>
+      </div>
+
+      <!-- Prompts Grid -->
+      <div id="prompts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Populated by JS -->
+      </div>
+
+    </section>
+
+    <!-- ==========================================
+         TAB 2: UPLOADS (PHOTO JOURNAL GALLERY)
+         ========================================== -->
+    <section id="tab-uploads" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-cobalt pb-4">
+        <div>
+          <div class="inline-block bg-ice text-cobalt border border-cobalt rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold mb-2">
+            SPECIMEN ARCHIVE
+          </div>
+          <h1 class="font-display text-3xl sm:text-4xl text-cobalt">Photo Journal</h1>
+          <p class="text-xs sm:text-sm font-mono mt-1 text-cobalt/80">Browse community finds or put any photo onto a custom 27 Newton tee.</p>
+        </div>
+        <button onclick="openUploadModal('p01')" class="pixel-btn bg-cobalt text-white font-mono text-xs font-bold px-5 py-2.5 self-start sm:self-auto hover:bg-white hover:text-cobalt">
+          + NEW UPLOAD
+        </button>
+      </div>
+
+      <!-- Weekly Specimen / Staff Pick Spotlight -->
+      <div id="weekly-specimen" class="pixel-box-lg p-5 sm:p-6 bg-ice grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="pixel-box p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-ice">
+        <!-- Prompt filters -->
+        <div class="flex flex-wrap items-center gap-2" id="upload-filter-pills">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- My Uploads vs Community Toggle -->
+        <div class="flex items-center border-2 border-cobalt bg-white shrink-0 self-start md:self-auto">
+          <button id="toggle-all" onclick="setUploadScope('all')" class="px-3 py-1.5 font-mono text-xs font-bold bg-cobalt text-white">
+            COMMUNITY
+          </button>
+          <button id="toggle-mine" onclick="setUploadScope('mine')" class="px-3 py-1.5 font-mono text-xs font-bold bg-white text-cobalt hover:bg-lime">
+            MY UPLOADS
+          </button>
+        </div>
+      </div>
+
+      <!-- Uploads Polaroid Grid -->
+      <div id="uploads-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 3: MERCH (CUSTOM TEE STUDIO & DROPS)
+         ========================================== -->
+    <section id="tab-merch" class="tab-panel hidden space-y-10">
+      <div class="border-b border-cobalt pb-4">
+        <div class="inline-block bg-ice text-cobalt border border-cobalt rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold mb-2">
+          WEARABLE ARTIFACTS
+        </div>
+        <h1 class="font-display text-3xl sm:text-4xl text-cobalt">27 Newton Merch</h1>
+        <p class="text-xs sm:text-sm font-mono mt-1 text-cobalt/80">Turn your favorite nature photo journal entry into a crisp custom-printed tee.</p>
+      </div>
+
+      <!-- Interactive Custom Tee Builder -->
+      <div class="pixel-box-lg p-5 sm:p-8 bg-white grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Left: Live T-Shirt Mockup Preview -->
+        <div class="lg:col-span-6 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-3">
+            <span class="font-mono text-[11px] font-bold bg-ice border border-cobalt rounded-full px-3 py-1">LIVE MOCKUP PREVIEW</span>
+            <span id="mockup-placement-badge" class="font-mono text-[11px] font-bold bg-white border border-cobalt rounded-full px-3 py-1">FRONT CHEST</span>
+          </div>
+
+          <!-- T-Shirt SVG Container -->
+          <div class="w-full max-w-md aspect-square border-2 border-cobalt bg-ice flex items-center justify-center relative p-4 overflow-hidden">
+            <svg id="tee-svg" viewBox="0 0 360 360" class="w-full h-full drop-shadow-[4px_4px_0px_#0000FF]">
+              <!-- T-Shirt Shape -->
+              <path id="tee-body" d="M105,40 L145,40 Q180,68 215,40 L255,40 L330,95 L290,150 L260,128 L260,325 L100,325 L100,128 L70,150 L30,95 Z"
+                    fill="#FFFFFF" stroke="#0000FF" stroke-width="5" stroke-linejoin="round"/>
+              <!-- Neck collar rib -->
+              <path d="M145,40 Q180,76 215,40" fill="none" stroke="#0000FF" stroke-width="4"/>
+              <path id="tee-collar-shadow" d="M145,40 Q180,68 215,40" fill="none" stroke="#0000FF" stroke-width="2" stroke-dasharray="4 3"/>
+            </svg>
+
+            <!-- Printed Photo Frame Overlay -->
+            <div id="tee-print-frame" class="absolute transition-all duration-200 flex flex-col items-center bg-white border-2 border-cobalt p-1.5 shadow-[3px_3px_0px_#0000FF]" style="top: 31%; width: 34%;">
+              <div class="w-full aspect-square overflow-hidden border border-cobalt bg-ice">
+                <img id="tee-preview-img" src="" alt="Selected tee artwork" class="w-full h-full object-cover" />
+              </div>
+              <div class="w-full flex items-center justify-between mt-1 px-0.5">
+                <span class="font-pixel text-[8px] sm:text-[9px] font-bold text-cobalt leading-none">27 NEWTON</span>
+                <span id="tee-preview-code" class="font-mono text-[8px] font-bold text-cobalt leading-none">#01</span>
+              </div>
+              <div id="tee-preview-stamp" class="w-full text-center font-mono text-[7px] text-cobalt/75 truncate mt-0.5 hidden"></div>
+            </div>
+          </div>
+          <p class="text-[11px] mt-3 text-cobalt/70 text-center">Printed on 240 GSM heavyweight boxy cotton. Made to order.</p>
+        </div>
+
+        <!-- Right: Customizer Controls -->
+        <div class="lg:col-span-6 space-y-5">
+          <div>
+            <label class="block font-mono text-xs font-bold mb-2">1. CHOOSE PHOTO FROM JOURNAL</label>
+            <select id="merch-photo-select" onchange="updateMerchPreview()" class="w-full border border-cobalt rounded-xl bg-white px-3 py-2.5 text-sm font-mono focus:outline-none focus:bg-ice">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Tee Color -->
+            <div>
+              <label class="block font-mono text-xs font-bold mb-2">2. TEE COLOR</label>
+              <div class="flex gap-2">
+                <button type="button" onclick="setTeeColor('#FFFFFF', 'White')" id="color-white" class="pixel-btn-sm flex-1 py-2 text-xs font-mono font-bold bg-white text-cobalt ring-2 ring-cobalt">
+                  WHITE
+                </button>
+                <button type="button" onclick="setTeeColor('#0000FF', 'Cobalt')" id="color-cobalt" class="pixel-btn-sm flex-1 py-2 text-xs font-mono font-bold bg-cobalt text-white">
+                  BLUE
+                </button>
+                <button type="button" onclick="setTeeColor('#EEF2FF', 'Ice')" id="color-lime" class="pixel-btn-sm flex-1 py-2 text-xs font-mono font-bold bg-ice text-cobalt">
+                  ICE
+                </button>
+              </div>
+            </div>
+
+            <!-- Placement -->
+            <div>
+              <label class="block font-mono text-xs font-bold mb-2">3. PLACEMENT</label>
+              <div class="flex gap-2">
+                <button type="button" onclick="setTeePlacement('front')" id="place-front" class="pixel-btn-sm flex-1 py-2 text-xs font-mono font-bold bg-cobalt text-white">
+                  FRONT
+                </button>
+                <button type="button" onclick="setTeePlacement('back')" id="place-back" class="pixel-btn-sm flex-1 py-2 text-xs font-mono font-bold bg-white text-cobalt">
+                  BIG BACK
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Size Selector -->
+          <div>
+            <label class="block font-mono text-xs font-bold mb-2">4. SELECT SIZE</label>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" onclick="setTeeSize('S')" class="size-btn pixel-btn-sm py-2 font-mono text-xs font-bold bg-white text-cobalt">S</button>
+              <button type="button" onclick="setTeeSize('M')" class="size-btn pixel-btn-sm py-2 font-mono text-xs font-bold bg-cobalt text-white">M</button>
+              <button type="button" onclick="setTeeSize('L')" class="size-btn pixel-btn-sm py-2 font-mono text-xs font-bold bg-white text-cobalt">L</button>
+              <button type="button" onclick="setTeeSize('XL')" class="size-btn pixel-btn-sm py-2 font-mono text-xs font-bold bg-white text-cobalt">XL</button>
+            </div>
+          </div>
+
+          <!-- Name / Email -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-mono text-[11px] font-bold mb-1">YOUR NAME</label>
+              <input id="merch-name" type="text" placeholder="e.g. Rohan" class="w-full border border-cobalt rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:bg-ice" />
+            </div>
+            <div>
+              <label class="block font-mono text-[11px] font-bold mb-1">EMAIL / HANDLE</label>
+              <input id="merch-email" type="text" placeholder="you@example.com" class="w-full border border-cobalt rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:bg-ice" />
+            </div>
+          </div>
+
+          <!-- Optional Coordinate Stamp -->
+          <div>
+            <label class="block font-mono text-[11px] font-bold mb-1">COORDINATE / DATE STAMP (OPTIONAL)</label>
+            <input id="merch-stamp" type="text" oninput="updateMerchPreview()" placeholder="e.g. MANGALURU • DEC 2026" class="w-full border border-cobalt rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:bg-ice" />
+          </div>
+
+          <button onclick="submitMerchRequest()" class="w-full pixel-btn bg-cobalt text-white font-mono text-xs sm:text-sm font-bold py-3.5 hover:bg-white hover:text-cobalt">
+            ★ REQUEST THIS CUSTOM TEE
+          </button>
+        </div>
+      </div>
+
+      <!-- Pending Merch Requests Queue -->
+      <div class="pixel-box-ice p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-xl text-cobalt">Pending Merch Requests</h2>
+          <span id="merch-req-count" class="bg-white border border-cobalt rounded-full px-2.5 py-0.5 font-mono text-xs font-bold">0</span>
+        </div>
+        <div id="merch-requests-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Ready-to-Drop Store Items -->
+      <div>
+        <h2 class="font-display text-2xl text-cobalt mb-4">27 Newton Drops</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="pixel-box p-4 flex flex-col justify-between">
+            <div>
+              <div class="aspect-square border-2 border-cobalt bg-ice mb-4 flex items-center justify-center relative">
+                <span class="absolute top-2 left-2 bg-lime border border-cobalt px-1.5 py-0.5 font-pixel text-[10px]">DROP 01</span>
+                <svg viewBox="0 0 120 120" class="w-3/4 h-3/4">
+                  <path d="M35,18 L48,18 Q60,28 72,18 L85,18 L110,38 L96,56 L86,48 L86,105 L34,105 L34,48 L24,56 L10,38 Z" fill="#FFFFFF" stroke="#0000FF" stroke-width="3"/>
+                  <rect x="46" y="45" width="28" height="28" fill="#D4FF00" stroke="#0000FF" stroke-width="2"/>
+                  <text x="60" y="64" text-anchor="middle" fill="#0000FF" font-family="Micro 5, monospace" font-size="18" font-weight="bold">27N</text>
+                </svg>
+              </div>
+              <h3 class="font-pixel text-sm font-bold">FIELD OBSERVER TEE</h3>
+              <p class="text-xs text-cobalt/80 mt-1">Heavyweight white tee with cobalt pixel chest stamp.</p>
+            </div>
+            <div class="mt-4 pt-3 border-t-2 border-cobalt border-dashed flex items-center justify-between">
+              <span class="font-pixel text-sm">₹1,299</span>
+              <button onclick="showToast('Added Field Observer Tee to wishlist!')" class="pixel-btn-sm bg-cobalt text-white font-pixel text-[11px] px-3 py-1.5 hover:bg-tangerine">
+                NOTIFY ME
+              </button>
+            </div>
+          </div>
+
+          <div class="pixel-box p-4 flex flex-col justify-between">
+            <div>
+              <div class="aspect-square border-2 border-cobalt bg-ice mb-4 flex items-center justify-center relative">
+                <span class="absolute top-2 left-2 bg-tangerine text-white border border-cobalt px-1.5 py-0.5 font-pixel text-[10px]">LIMITED</span>
+                <svg viewBox="0 0 120 120" class="w-3/4 h-3/4">
+                  <path d="M40,36 L40,22 Q60,8 80,22 L80,36" fill="none" stroke="#0000FF" stroke-width="4"/>
+                  <rect x="25" y="36" width="70" height="72" fill="#0000FF" stroke="#0000FF" stroke-width="3"/>
+                  <rect x="36" y="50" width="48" height="40" fill="#FFFFFF" stroke="#0000FF" stroke-width="2"/>
+                  <text x="60" y="75" text-anchor="middle" fill="#0000FF" font-family="Micro 5, monospace" font-size="16">NEWTON</text>
+                </svg>
+              </div>
+              <h3 class="font-pixel text-sm font-bold">PIXEL HEAD TOTE</h3>
+              <p class="text-xs text-cobalt/80 mt-1">Roomy canvas bag for notebooks, snacks &amp; cool rocks.</p>
+            </div>
+            <div class="mt-4 pt-3 border-t-2 border-cobalt border-dashed flex items-center justify-between">
+              <span class="font-pixel text-sm">₹699</span>
+              <button onclick="showToast('Added Pixel Head Tote to wishlist!')" class="pixel-btn-sm bg-cobalt text-white font-pixel text-[11px] px-3 py-1.5 hover:bg-tangerine">
+                NOTIFY ME
+              </button>
+            </div>
+          </div>
+
+          <div class="pixel-box p-4 flex flex-col justify-between">
+            <div>
+              <div class="aspect-square border-2 border-cobalt bg-ice mb-4 flex items-center justify-center relative">
+                <span class="absolute top-2 left-2 bg-white border border-cobalt px-1.5 py-0.5 font-pixel text-[10px]">SOON</span>
+                <svg viewBox="0 0 120 120" class="w-3/4 h-3/4">
+                  <path d="M22,68 Q22,30 60,30 Q98,30 98,68 Z" fill="#D4FF00" stroke="#0000FF" stroke-width="3"/>
+                  <path d="M18,68 L108,68 Q112,80 96,82 L22,82 Q12,80 18,68 Z" fill="#0000FF"/>
+                  <text x="60" y="58" text-anchor="middle" fill="#0000FF" font-family="Micro 5, monospace" font-size="14">LOOK UP</text>
+                </svg>
+              </div>
+              <h3 class="font-pixel text-sm font-bold">NOTICE EVERYTHING CAP</h3>
+              <p class="text-xs text-cobalt/80 mt-1">Acid lime dad cap with embroidered cobalt typography.</p>
+            </div>
+            <div class="mt-4 pt-3 border-t-2 border-cobalt border-dashed flex items-center justify-between">
+              <span class="font-pixel text-sm">₹799</span>
+              <button onclick="showToast('Added Notice Everything Cap to wishlist!')" class="pixel-btn-sm bg-cobalt text-white font-pixel text-[11px] px-3 py-1.5 hover:bg-tangerine">
+                NOTIFY ME
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t-2 border-cobalt bg-white mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div class="flex items-center gap-3">
+        <span class="font-pixel font-bold text-sm">27 NEWTON</span>
+        <span class="bg-lime border border-cobalt px-2 py-0.5 font-pixel text-[10px]">EST. 2026</span>
+      </div>
+      <div class="text-center sm:text-right text-cobalt/80">
+        Made for curious walkers, cloud-watchers &amp; puddle-jumpers.
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==========================================
+       UPLOAD MODAL
+       ========================================== -->
+  <div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="pixel-box-lg w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-white relative">
+      <div class="flex items-center justify-between border-b border-cobalt pb-3 mb-4">
+        <h2 class="font-display text-2xl text-cobalt">Log a Photo Find</h2>
+        <button onclick="closeUploadModal()" class="pixel-btn-sm w-8 h-8 bg-white hover:bg-cobalt hover:text-white font-mono text-xs font-bold">X</button>
+      </div>
+
+      <form id="upload-form" onsubmit="handleUploadSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block font-mono text-xs font-bold mb-1.5">SELECT PROMPT</label>
+          <select id="modal-prompt-select" class="w-full border-2 border-cobalt bg-white px-3 py-2 text-sm font-mono focus:outline-none focus:bg-ice"></select>
+        </div>
+
+        <!-- File Upload Dropzone -->
+        <div>
+          <label class="block font-mono text-xs font-bold mb-1.5">PHOTO (UPLOAD OR PICK A QUICK PRESET)</label>
+          <label class="block border-2 border-dashed border-cobalt bg-ice hover:bg-lime/40 transition-colors p-4 text-center cursor-pointer">
+            <input type="file" id="modal-file-input" accept="image/*" class="hidden" onchange="handleFilePreview(event)" />
+            <div id="upload-preview-wrap" class="hidden mb-2 flex justify-center">
+              <img id="upload-preview-img" src="" alt="Preview" class="max-h-40 border-2 border-cobalt object-cover" />
+            </div>
+            <div class="font-mono text-xs font-bold text-cobalt">▲ CLICK TO CHOOSE IMAGE FILE</div>
+            <div class="text-[11px] font-mono text-cobalt/70 mt-1">JPG, PNG, or WebP from your device</div>
+          </label>
+
+          <!-- Quick Presets -->
+          <div class="mt-2.5">
+            <div class="text-[10px] font-mono font-bold mb-1.5 text-cobalt/80">OR TEST FAST WITH A PRESET:</div>
+            <div id="preset-strip" class="grid grid-cols-4 gap-2"></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-mono text-xs font-bold mb-1">SHORT CAPTION</label>
+          <input id="modal-caption" type="text" required placeholder="e.g. Spotted this outside the bakery!" class="w-full border-2 border-cobalt px-3 py-2 text-sm font-mono focus:outline-none focus:bg-ice" />
+        </div>
+
+        <div>
+          <label class="block font-mono text-xs font-bold mb-1">LOCATION NOTE</label>
+          <input id="modal-location" type="text" placeholder="e.g. Near the park bench, 4:30 PM" class="w-full border-2 border-cobalt px-3 py-2 text-sm font-mono focus:outline-none focus:bg-ice" />
+        </div>
+
+        <!-- Time of Day & Weather Mood Tags -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-mono text-[11px] font-bold mb-1">TIME OF DAY</label>
+            <select id="modal-time-tag" class="w-full border-2 border-cobalt bg-white px-3 py-2 text-xs font-mono focus:outline-none focus:bg-ice">
+              <option value="Morning">Morning</option>
+              <option value="Golden Hour" selected>Golden Hour</option>
+              <option value="Night">Night</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-[11px] font-bold mb-1">WEATHER MOOD</label>
+            <select id="modal-weather-tag" class="w-full border-2 border-cobalt bg-white px-3 py-2 text-xs font-mono focus:outline-none focus:bg-ice">
+              <option value="Sunny">Sunny</option>
+              <option value="Cloudy" selected>Cloudy</option>
+              <option value="Rainy">Rainy</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Merch Checkbox -->
+        <label class="flex items-start gap-3 p-3 border-2 border-cobalt bg-lime/40 cursor-pointer">
+          <input id="modal-merch-check" type="checkbox" class="pixel-check mt-0.5" />
+          <span class="text-xs font-mono leading-snug">
+            <strong class="font-mono font-bold block">ALSO REQUEST ON A 27 NEWTON TEE!</strong>
+            We'll automatically add this find to your Merch Request queue.
+          </span>
+        </label>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeUploadModal()" class="pixel-btn flex-1 bg-white text-cobalt font-mono text-xs font-bold py-3">
+            CANCEL
+          </button>
+          <button type="submit" class="pixel-btn flex-[2] bg-cobalt text-white font-mono text-xs font-bold py-3 hover:bg-tangerine">
+            ★ SAVE TO JOURNAL
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden pixel-box bg-lime text-cobalt px-5 py-3 font-pixel text-xs sm:text-sm font-bold flex items-center gap-2 max-w-[92vw]">
+    <span id="toast-text">Saved!</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // DATA & STATE
+    // ==========================================
+    const PROMPTS = [
+      { id: 'p01', code: '#01', title: 'A leaf shaped like a heart', vibe: 'EASY', desc: 'Look under trees, hedges, or sidewalk cracks for a natural heart shape.' },
+      { id: 'p02', code: '#02', title: 'Shadow of a fence at 4 PM', vibe: 'CHILL', desc: 'Catch long afternoon shadows creating stripes or geometric patterns.' },
+      { id: 'p03', code: '#03', title: 'Moss growing on concrete', vibe: 'EASY', desc: 'Find tiny green ecosystems reclaiming walls, steps, or damp curbs.' },
+      { id: 'p04', code: '#04', title: 'A spiderweb catching morning dew', vibe: 'RARE', desc: 'Spot glistening silk threads stretched between branches or railings.' },
+      { id: 'p05', code: '#05', title: 'Three different shades of green', vibe: 'CHILL', desc: 'Frame one shot that contrasts mint, olive, lime, or deep forest green.' },
+      { id: 'p06', code: '#06', title: 'A cloud that looks like an animal', vibe: 'CHILL', desc: 'Tilt your head up. Bonus XP for dragons, dogs, or sleepy whales.' }
+    ];
+
+    // Helper: crisp inline SVG data URIs so gallery looks super sharp offline & never breaks
+    function makeArtSVG(bg, accent, shapeMarkup) {
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'>
+        <rect width='400' height='400' fill='${bg}'/>
+        <g stroke='#0000FF' stroke-width='6' stroke-linejoin='round' stroke-linecap='round'>
+          ${shapeMarkup}
+        </g>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const PRESET_PHOTOS = [
+      {
+        label: 'Heart Leaf',
+        url: makeArtSVG('#EEF2FF', '#D4FF00', `
+          <rect x='0' y='310' width='400' height='90' fill='#D4FF00' stroke='none'/>
+          <path d='M200 320 C120 260 65 200 85 125 C100 75 160 70 200 125 C240 70 300 75 315 125 C335 200 280 260 200 320 Z' fill='#D4FF00'/>
+          <line x1='200' y1='130' x2='200' y2='355' stroke='#0000FF'/>
+          <line x1='200' y1='200' x2='140' y2='160' stroke='#0000FF'/>
+          <line x1='200' y1='200' x2='260' y2='160' stroke='#0000FF'/>
+          <line x1='200' y1='250' x2='155' y2='220' stroke='#0000FF'/>
+          <line x1='200' y1='250' x2='245' y2='220' stroke='#0000FF'/>
+        `)
+      },
+      {
+        label: 'Fence Shadow',
+        url: makeArtSVG('#FF5E00', '#FFFFFF', `
+          <polygon points='0,250 400,150 400,400 0,400' fill='#FFFFFF'/>
+          <line x1='40' y1='240' x2='120' y2='400' stroke='#0000FF' stroke-width='16'/>
+          <line x1='120' y1='220' x2='210' y2='400' stroke='#0000FF' stroke-width='16'/>
+          <line x1='200' y1='200' x2='300' y2='400' stroke='#0000FF' stroke-width='16'/>
+          <line x1='280' y1='180' x2='390' y2='400' stroke='#0000FF' stroke-width='16'/>
+          <circle cx='80' cy='90' r='36' fill='#D4FF00'/>
+        `)
+      },
+      {
+        label: 'Moss Block',
+        url: makeArtSVG('#EEF2FF', '#D4FF00', `
+          <rect x='40' y='160' width='320' height='200' fill='#FFFFFF'/>
+          <rect x='40' y='260' width='320' height='100' fill='#EEF2FF'/>
+          <path d='M55 160 Q75 110 105 140 Q135 90 175 130 Q210 95 250 135 Q295 100 325 140 Q345 120 355 160 Z' fill='#D4FF00'/>
+          <circle cx='120' cy='190' r='16' fill='#D4FF00'/>
+          <circle cx='150' cy='180' r='10' fill='#D4FF00'/>
+          <circle cx='280' cy='210' r='22' fill='#D4FF00'/>
+          <circle cx='240' cy='185' r='12' fill='#D4FF00'/>
+        `)
+      },
+      {
+        label: 'Cloud Dog',
+        url: makeArtSVG('#0000FF', '#FFFFFF', `
+          <path d='M75 230 C50 230 45 190 75 180 C85 135 140 120 175 145 C195 110 265 110 285 150 C330 145 355 185 330 220 C320 235 300 235 280 235 Z' fill='#FFFFFF' stroke='#FFFFFF'/>
+          <circle cx='140' cy='175' r='8' fill='#0000FF' stroke='none'/>
+          <circle cx='110' cy='190' r='10' fill='#0000FF' stroke='none'/>
+          <rect x='30' y='300' width='340' height='24' fill='#D4FF00' stroke='none'/>
+        `)
+      }
+    ];
+
+    const INITIAL_UPLOADS = [
+      {
+        id: 'u1',
+        promptId: 'p01',
+        caption: 'Found right beside the library steps after light rain.',
+        location: 'MG Road Corner',
+        author: '@mira.walks',
+        time: '2h ago',
+        likes: 18,
+        liked: false,
+        mine: false,
+        image: PRESET_PHOTOS[0].url
+      },
+      {
+        id: 'u2',
+        promptId: 'p02',
+        caption: '4:15 PM stripes stretching all the way across the driveway.',
+        location: 'Kulashekara',
+        author: '@arjun_k',
+        time: '5h ago',
+        likes: 24,
+        liked: false,
+        mine: true,
+        image: PRESET_PHOTOS[1].url
+      },
+      {
+        id: 'u3',
+        promptId: 'p03',
+        caption: 'Fluffy acid-green moss taking over the old garden wall.',
+        location: 'Kadri Park',
+        author: '@neha.lens',
+        time: '1d ago',
+        likes: 31,
+        liked: false,
+        mine: false,
+        image: PRESET_PHOTOS[2].url
+      },
+      {
+        id: 'u4',
+        promptId: 'p06',
+        caption: 'Definitely a sleepy golden retriever floating north.',
+        location: 'Rooftop terrace',
+        author: '@sky_noticer',
+        time: '1d ago',
+        likes: 42,
+        liked: false,
+        mine: true,
+        image: PRESET_PHOTOS[3].url
+      },
+      {
+        id: 'u5',
+        promptId: 'p04',
+        caption: 'Tiny geometric web sparkling between two hibiscus stems.',
+        location: 'Backyard gate',
+        author: '@dev_outdoors',
+        time: '2d ago',
+        likes: 19,
+        liked: false,
+        mine: false,
+        image: makeArtSVG('#FFFFFF', '#0000FF', `
+          <line x1='200' y1='40' x2='200' y2='360' stroke='#0000FF'/>
+          <line x1='40' y1='200' x2='360' y2='200' stroke='#0000FF'/>
+          <line x1='80' y1='80' x2='320' y2='320' stroke='#0000FF'/>
+          <line x1='320' y1='80' x2='80' y2='320' stroke='#0000FF'/>
+          <circle cx='200' cy='200' r='120' fill='none' stroke='#0000FF' stroke-width='4'/>
+          <circle cx='200' cy='200' r='78' fill='none' stroke='#0000FF' stroke-width='4'/>
+          <circle cx='200' cy='200' r='36' fill='none' stroke='#0000FF' stroke-width='4'/>
+          <circle cx='120' cy='120' r='10' fill='#D4FF00'/>
+          <circle cx='280' cy='140' r='8' fill='#D4FF00'/>
+          <circle cx='240' cy='280' r='12' fill='#FF5E00'/>
+        `)
+      },
+      {
+        id: 'u6',
+        promptId: 'p05',
+        caption: 'Neon sprout, deep fern, and dusty sage all in one pot.',
+        location: 'Balcony shelf',
+        author: '@you',
+        time: '2d ago',
+        likes: 15,
+        liked: false,
+        mine: true,
+        image: makeArtSVG('#D4FF00', '#0000FF', `
+          <rect x='110' y='240' width='180' height='120' fill='#FFFFFF'/>
+          <rect x='95' y='220' width='210' height='26' fill='#FF5E00'/>
+          <ellipse cx='200' cy='130' rx='35' ry='85' fill='#0000FF'/>
+          <ellipse cx='140' cy='165' rx='32' ry='70' transform='rotate(-28 140 165)' fill='#FFFFFF'/>
+          <ellipse cx='260' cy='165' rx='32' ry='70' transform='rotate(28 260 165)' fill='#EEF2FF'/>
+        `)
+      }
+    ];
+
+    let state = {
+      activeTab: 'prompts',
+      uploadFilter: 'all',
+      uploadScope: 'all',
+      xp: 40,
+      uploads: [],
+      merchRequests: [],
+      selectedTeeColor: '#FFFFFF',
+      selectedTeeColorName: 'White',
+      selectedTeePlacement: 'front',
+      selectedTeeSize: 'M',
+      modalSelectedImage: PRESET_PHOTOS[0].url
+    };
+
+    // Load persisted state from localStorage safely
+    function loadState() {
+      try {
+        const savedUploads = localStorage.getItem('27n_uploads');
+        const savedMerch = localStorage.getItem('27n_merch');
+        const savedXp = localStorage.getItem('27n_xp');
+        state.uploads = savedUploads ? JSON.parse(savedUploads) : INITIAL_UPLOADS;
+        state.merchRequests = savedMerch ? JSON.parse(savedMerch) : [
+          {
+            id: 'mr1',
+            photoId: 'u2',
+            promptCode: '#02',
+            colorName: 'White',
+            size: 'L',
+            placement: 'FRONT',
+            name: 'Arjun',
+            status: 'QUEUED'
+          }
+        ];
+        state.xp = savedXp ? parseInt(savedXp, 10) : 40;
+      } catch (e) {
+        state.uploads = INITIAL_UPLOADS;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('27n_uploads', JSON.stringify(state.uploads));
+        localStorage.setItem('27n_merch', JSON.stringify(state.merchRequests));
+        localStorage.setItem('27n_xp', String(state.xp));
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // NAVIGATION & TOAST
+    // ==========================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['prompts', 'uploads', 'merch'].forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.classList.add('active-tab');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('active-tab');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tabName === 'uploads') renderUploads();
+      if (tabName === 'merch') {
+        populateMerchSelect();
+        renderMerchRequests();
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toast-text');
+      text.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function openStatsToast() {
+      showToast(`Certified Noticer! Grass touched: ${state.xp} XP`);
+    }
+
+    // ==========================================
+    // RENDER PROMPTS TAB
+    // ==========================================
+    function renderPrompts() {
+      const grid = document.getElementById('prompts-grid');
+      const potdCount = state.uploads.filter(u => u.promptId === 'p01').length;
+      document.getElementById('potd-count').textContent = potdCount;
+      document.getElementById('user-xp').textContent = state.xp;
+      document.getElementById('nav-upload-count').textContent = state.uploads.length;
+
+      renderStreakAndBadges();
+
+      grid.innerHTML = PROMPTS.map(p => {
+        const count = state.uploads.filter(u => u.promptId === p.id).length;
+        const badgeClass =
+          p.vibe === 'EASY' ? 'bg-white text-cobalt' :
+          p.vibe === 'RARE' ? 'bg-cobalt text-white' :
+          'bg-ice text-cobalt';
+
+        return `
+          <article class="pixel-box p-5 flex flex-col justify-between bg-white hover:-translate-y-0.5 transition-transform">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="font-mono text-xs font-bold text-cobalt/70">${p.code}</span>
+                <span class="${badgeClass} border border-cobalt rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold">${p.vibe}</span>
+              </div>
+              <h3 class="font-display text-xl sm:text-2xl leading-snug text-cobalt mb-2">${p.title}</h3>
+              <p class="text-xs font-mono text-cobalt/80 leading-relaxed mb-5">${p.desc}</p>
+            </div>
+            <div class="pt-3 border-t border-cobalt border-dashed flex items-center justify-between gap-2">
+              <button onclick="filterAndGoToUploads('${p.id}')" class="text-xs font-mono font-bold underline decoration-1 hover:opacity-70">
+                ${count} upload${count === 1 ? '' : 's'}
+              </button>
+              <button onclick="openUploadModal('${p.id}')" class="pixel-btn-sm bg-cobalt text-white font-mono text-[11px] font-bold px-3.5 py-1.5 hover:bg-white hover:text-cobalt">
+                + UPLOAD
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderStreakAndBadges() {
+      const streakGrid = document.getElementById('streak-grid');
+      const streakBadge = document.getElementById('streak-count-badge');
+      const myCount = state.uploads.filter(u => u.mine).length;
+      const streakDays = Math.min(14, Math.max(3, myCount));
+      if (streakBadge) streakBadge.textContent = `${streakDays} DAY STREAK`;
+
+      if (streakGrid) {
+        streakGrid.innerHTML = Array.from({ length: 14 }, (_, i) => {
+          const filled = i >= 14 - streakDays;
+          return `<div title="Day ${i + 1}" class="h-7 rounded-lg border border-cobalt ${filled ? 'bg-cobalt' : 'bg-white'}"></div>`;
+        }).join('');
+      }
+
+      const badges = [
+        { label: 'FIRST LOG', unlocked: myCount >= 1 },
+        { label: 'CLOUD WATCHER', unlocked: state.uploads.some(u => u.promptId === 'p06' && u.mine) },
+        { label: 'TEE REQUESTED', unlocked: state.merchRequests.length >= 1 },
+        { label: 'FIELD REGULAR', unlocked: myCount >= 3 }
+      ];
+      const unlockedCount = badges.filter(b => b.unlocked).length;
+      const badgeLabel = document.getElementById('badge-count-label');
+      const badgesGrid = document.getElementById('badges-grid');
+      if (badgeLabel) badgeLabel.textContent = `${unlockedCount} / ${badges.length} UNLOCKED`;
+      if (badgesGrid) {
+        badgesGrid.innerHTML = badges.map(b => `
+          <span class="px-3 py-1.5 rounded-full border border-cobalt font-mono text-[10px] font-bold ${b.unlocked ? 'bg-cobalt text-white' : 'bg-white text-cobalt/45 border-dashed'}">
+            ${b.unlocked ? '★ ' : '○ '}${b.label}
+          </span>
+        `).join('');
+      }
+    }
+
+    function shufflePrompt() {
+      const pick = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
+      showToast(`Shuffle pick ${pick.code}: "${pick.title}"`);
+      openUploadModal(pick.id);
+    }
+
+    function filterAndGoToUploads(promptId) {
+      state.uploadFilter = promptId;
+      switchTab('uploads');
+    }
+
+    // ==========================================
+    // RENDER UPLOADS TAB
+    // ==========================================
+    function setUploadScope(scope) {
+      state.uploadScope = scope;
+      const allBtn = document.getElementById('toggle-all');
+      const mineBtn = document.getElementById('toggle-mine');
+      if (scope === 'all') {
+        allBtn.className = 'px-3 py-1.5 font-mono text-xs font-bold bg-cobalt text-white';
+        mineBtn.className = 'px-3 py-1.5 font-mono text-xs font-bold bg-white text-cobalt hover:bg-lime';
+      } else {
+        mineBtn.className = 'px-3 py-1.5 font-mono text-xs font-bold bg-cobalt text-white';
+        allBtn.className = 'px-3 py-1.5 font-mono text-xs font-bold bg-white text-cobalt hover:bg-lime';
+      }
+      renderUploads();
+    }
+
+    function setUploadFilter(promptId) {
+      state.uploadFilter = promptId;
+      renderUploads();
+    }
+
+    function renderUploads() {
+      // Weekly Specimen Spotlight (highest liked photo)
+      const spotlightEl = document.getElementById('weekly-specimen');
+      if (spotlightEl && state.uploads.length > 0) {
+        const top = [...state.uploads].sort((a, b) => (b.likes || 0) - (a.likes || 0))[0];
+        const topPrompt = PROMPTS.find(p => p.id === top.promptId) || PROMPTS[0];
+        spotlightEl.innerHTML = `
+          <div class="md:col-span-4 aspect-square border border-cobalt rounded-2xl overflow-hidden bg-white">
+            <img src="${top.image}" alt="${top.caption}" class="w-full h-full object-cover" />
+          </div>
+          <div class="md:col-span-8 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="bg-cobalt text-white font-mono text-[10px] font-bold rounded-full px-3 py-1">★ WEEKLY SPECIMEN</span>
+              <span class="bg-white border border-cobalt font-mono text-[10px] font-bold rounded-full px-2.5 py-1">${topPrompt.code}</span>
+            </div>
+            <h2 class="font-display text-2xl sm:text-3xl text-cobalt leading-snug">${top.caption}</h2>
+            <p class="font-mono text-xs text-cobalt/75">◎ ${top.location || 'Outdoors'} • Spotted by ${top.author} • ${top.likes} likes</p>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <button onclick="downloadStoryCard('${top.id}')" class="pixel-btn-sm bg-white text-cobalt font-mono text-[11px] font-bold px-3.5 py-1.5 hover:bg-cobalt hover:text-white">
+                ↓ STORY CARD
+              </button>
+              <button onclick="sendToMerch('${top.id}')" class="pixel-btn-sm bg-cobalt text-white font-mono text-[11px] font-bold px-3.5 py-1.5 hover:bg-white hover:text-cobalt">
+                PUT ON A TEE →
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // Filter pills
+      const pillBar = document.getElementById('upload-filter-pills');
+      pillBar.innerHTML = [
+        { id: 'all', label: 'ALL' },
+        ...PROMPTS.map(p => ({ id: p.id, label: `${p.code} ${p.title.split(' ').slice(0, 2).join(' ')}` }))
+      ].map(f => {
+        const active = state.uploadFilter === f.id;
+        return `
+          <button onclick="setUploadFilter('${f.id}')" class="pixel-btn-sm px-2.5 py-1 font-mono text-xs font-bold ${active ? 'bg-cobalt text-white' : 'bg-white text-cobalt hover:bg-lime'}">
+            ${f.label}
+          </button>
+        `;
+      }).join('');
+
+      // Filtered items
+      const filtered = state.uploads.filter(u => {
+        const matchPrompt = state.uploadFilter === 'all' || u.promptId === state.uploadFilter;
+        const matchScope = state.uploadScope === 'all' || u.mine;
+        return matchPrompt && matchScope;
+      });
+
+      const grid = document.getElementById('uploads-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full pixel-box-ice p-10 text-center">
+            <div class="font-pixel text-lg mb-2">NO SPECIMENS YET</div>
+            <p class="text-xs mb-4">Go outside, spot something cool, and log the first photo here!</p>
+            <button onclick="openUploadModal('${state.uploadFilter === 'all' ? 'p01' : state.uploadFilter}')" class="pixel-btn bg-lime text-cobalt font-pixel text-xs font-bold px-4 py-2.5">
+              + UPLOAD FIRST PHOTO
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(u => {
+        const prompt = PROMPTS.find(p => p.id === u.promptId) || PROMPTS[0];
+        return `
+          <article class="pixel-box bg-white p-3 flex flex-col justify-between">
+            <!-- Polaroid Image -->
+            <div>
+              <div class="relative aspect-square border-2 border-cobalt bg-ice overflow-hidden mb-3">
+                <img src="${u.image}" alt="${u.caption}" class="w-full h-full object-cover" />
+                <span class="absolute top-2 left-2 bg-cobalt text-white border border-white px-2 py-0.5 font-pixel text-[10px]">
+                  ${prompt.code}
+                </span>
+                ${u.mine ? `<span class="absolute top-2 right-2 bg-lime text-cobalt border border-cobalt px-1.5 py-0.5 font-pixel text-[10px]">MINE</span>` : ''}
+              </div>
+
+              <div class="px-1">
+                <p class="text-xs sm:text-sm font-bold text-cobalt leading-snug mb-1.5">${u.caption}</p>
+                <div class="flex items-center justify-between text-[11px] text-cobalt/75 mb-2">
+                  <span>◎ ${u.location || 'Outdoors'}</span>
+                  <span>${u.author} • ${u.time}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                  <span class="bg-ice border border-cobalt rounded-full px-2 py-0.5 font-mono text-[9px] font-bold">${u.timeTag || 'Golden Hour'}</span>
+                  <span class="bg-white border border-cobalt rounded-full px-2 py-0.5 font-mono text-[9px] font-bold">${u.weatherTag || 'Cloudy'}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="pt-2.5 border-t border-cobalt border-dashed flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                <button onclick="toggleLike('${u.id}')" class="pixel-btn-sm px-2 py-1 font-mono text-[10px] font-bold flex items-center gap-1 ${u.liked ? 'bg-cobalt text-white' : 'bg-white text-cobalt hover:bg-ice'}">
+                  <span>${u.liked ? '★' : '☆'}</span>
+                  <span>${u.likes}</span>
+                </button>
+                <button onclick="toggleDropVote('${u.id}')" title="Upvote for Monthly Drop" class="pixel-btn-sm px-2 py-1 font-mono text-[10px] font-bold flex items-center gap-1 ${u.dropVoted ? 'bg-cobalt text-white' : 'bg-ice text-cobalt hover:bg-white'}">
+                  <span>▲</span>
+                  <span>${u.dropVotes || 0}</span>
+                </button>
+                <button onclick="downloadStoryCard('${u.id}')" title="Download Story Card" class="pixel-btn-sm bg-white text-cobalt font-mono text-[10px] font-bold px-2 py-1 hover:bg-ice">
+                  CARD
+                </button>
+              </div>
+              <button onclick="sendToMerch('${u.id}')" class="pixel-btn-sm bg-cobalt text-white font-mono text-[10px] font-bold px-2.5 py-1 hover:bg-white hover:text-cobalt">
+                TEE →
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function toggleDropVote(uploadId) {
+      const item = state.uploads.find(u => u.id === uploadId);
+      if (!item) return;
+      item.dropVoted = !item.dropVoted;
+      item.dropVotes = Math.max(0, (item.dropVotes || 0) + (item.dropVoted ? 1 : -1));
+      saveState();
+      renderUploads();
+      showToast(item.dropVoted ? 'Upvoted for the Monthly Community Drop!' : 'Removed drop upvote.');
+    }
+
+    function downloadStoryCard(uploadId) {
+      const item = state.uploads.find(u => u.id === uploadId);
+      if (!item) return;
+      const prompt = PROMPTS.find(p => p.id === item.promptId) || PROMPTS[0];
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext('2d');
+
+      // White card background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Cobalt outer border
+      ctx.strokeStyle = '#0000FF';
+      ctx.lineWidth = 20;
+      ctx.strokeRect(56, 56, canvas.width - 112, canvas.height - 112);
+
+      // Header text
+      ctx.fillStyle = '#0000FF';
+      ctx.font = 'bold 92px monospace';
+      ctx.fillText('27 NEWTON', 110, 195);
+      ctx.font = 'bold 34px monospace';
+      ctx.fillText(`FIELD JOURNAL  •  ${prompt.code}`, 110, 260);
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function() {
+        // Framed photo
+        ctx.strokeStyle = '#0000FF';
+        ctx.lineWidth = 10;
+        ctx.drawImage(img, 110, 340, 860, 860);
+        ctx.strokeRect(110, 340, 860, 860);
+
+        // Caption & metadata
+        ctx.fillStyle = '#0000FF';
+        ctx.font = 'bold 46px sans-serif';
+        ctx.fillText(item.caption.slice(0, 34), 110, 1320);
+        if (item.caption.length > 34) {
+          ctx.fillText(item.caption.slice(34, 68), 110, 1385);
+        }
+        ctx.font = '32px monospace';
+        ctx.fillText(`◎ ${item.location || 'Outdoors'}  •  ${item.author}`, 110, 1480);
+        ctx.fillText(`${item.timeTag || 'Golden Hour'}  •  ${item.weatherTag || 'Cloudy'}`, 110, 1540);
+        ctx.fillText('27newton.com', 110, 1780);
+
+        const link = document.createElement('a');
+        link.download = `27newton-${prompt.code.replace('#', '')}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Story Card downloaded!');
+      };
+      img.src = item.image;
+    }
+
+    function triggerCaptureCelebration() {
+      const flash = document.createElement('div');
+      flash.className = 'shutter-flash';
+      document.body.appendChild(flash);
+      setTimeout(() => flash.remove(), 450);
+
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      for (let i = 0; i < 14; i++) {
+        const sq = document.createElement('div');
+        sq.className = 'confetti-pixel';
+        const angle = (Math.PI * 2 * i) / 14;
+        const dist = 70 + Math.random() * 140;
+        sq.style.left = `${cx}px`;
+        sq.style.top = `${cy}px`;
+        sq.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        sq.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+        document.body.appendChild(sq);
+        setTimeout(() => sq.remove(), 780);
+      }
+    }
+
+    function toggleLike(uploadId) {
+      const item = state.uploads.find(u => u.id === uploadId);
+      if (!item) return;
+      item.liked = !item.liked;
+      item.likes += item.liked ? 1 : -1;
+      saveState();
+      renderUploads();
+    }
+
+    function sendToMerch(uploadId) {
+      switchTab('merch');
+      const select = document.getElementById('merch-photo-select');
+      select.value = uploadId;
+      updateMerchPreview();
+      showToast('Loaded photo into the Custom Tee Studio!');
+    }
+
+    // ==========================================
+    // UPLOAD MODAL LOGIC
+    // ==========================================
+    function openUploadModal(promptId) {
+      const select = document.getElementById('modal-prompt-select');
+      select.innerHTML = PROMPTS.map(p => `<option value="${p.id}" ${p.id === promptId ? 'selected' : ''}>${p.code} — ${p.title}</option>`).join('');
+
+      // Render presets
+      const strip = document.getElementById('preset-strip');
+      strip.innerHTML = PRESET_PHOTOS.map((preset, idx) => `
+        <button type="button" onclick="selectPreset(${idx})" class="border-2 border-cobalt bg-white hover:bg-lime p-1 text-center transition-colors">
+          <img src="${preset.url}" alt="${preset.label}" class="w-full aspect-square object-cover border border-cobalt mb-1" />
+          <span class="block font-mono text-[9px] font-bold truncate">${preset.label}</span>
+        </button>
+      `).join('');
+
+      state.modalSelectedImage = PRESET_PHOTOS[0].url;
+      document.getElementById('upload-preview-img').src = state.modalSelectedImage;
+      document.getElementById('upload-preview-wrap').classList.remove('hidden');
+
+      const modal = document.getElementById('upload-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeUploadModal() {
+      const modal = document.getElementById('upload-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('upload-form').reset();
+    }
+
+    function selectPreset(index) {
+      state.modalSelectedImage = PRESET_PHOTOS[index].url;
+      document.getElementById('upload-preview-img').src = state.modalSelectedImage;
+      document.getElementById('upload-preview-wrap').classList.remove('hidden');
+    }
+
+    function handleFilePreview(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        state.modalSelectedImage = e.target.result;
+        document.getElementById('upload-preview-img').src = state.modalSelectedImage;
+        document.getElementById('upload-preview-wrap').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleUploadSubmit(event) {
+      event.preventDefault();
+      const promptId = document.getElementById('modal-prompt-select').value;
+      const caption = document.getElementById('modal-caption').value.trim();
+      const location = document.getElementById('modal-location').value.trim() || 'Outside';
+      const timeTag = document.getElementById('modal-time-tag')?.value || 'Golden Hour';
+      const weatherTag = document.getElementById('modal-weather-tag')?.value || 'Cloudy';
+      const requestMerch = document.getElementById('modal-merch-check').checked;
+      const prompt = PROMPTS.find(p => p.id === promptId) || PROMPTS[0];
+
+      const newUpload = {
+        id: 'u_' + Date.now(),
+        promptId,
+        caption,
+        location,
+        timeTag,
+        weatherTag,
+        author: '@you',
+        time: 'Just now',
+        likes: 1,
+        liked: true,
+        dropVotes: 0,
+        dropVoted: false,
+        mine: true,
+        image: state.modalSelectedImage
+      };
+
+      state.uploads.unshift(newUpload);
+      state.xp += 10;
+
+      if (requestMerch) {
+        state.merchRequests.unshift({
+          id: 'mr_' + Date.now(),
+          photoId: newUpload.id,
+          promptCode: prompt.code,
+          colorName: 'White',
+          size: 'M',
+          placement: 'FRONT',
+          name: 'You',
+          status: 'QUEUED'
+        });
+      }
+
+      saveState();
+      closeUploadModal();
+      triggerCaptureCelebration();
+      renderPrompts();
+      state.uploadFilter = 'all';
+      switchTab('uploads');
+      showToast(requestMerch ? 'Saved + Tee requested! Grass touched +10 XP' : 'Photo logged! Grass touched +10 XP');
+    }
+
+    // ==========================================
+    // MERCH STUDIO LOGIC
+    // ==========================================
+    function populateMerchSelect() {
+      const select = document.getElementById('merch-photo-select');
+      if (!select) return;
+      const currentVal = select.value;
+      select.innerHTML = state.uploads.map(u => {
+        const p = PROMPTS.find(pr => pr.id === u.promptId) || PROMPTS[0];
+        return `<option value="${u.id}">${p.code} — ${u.caption.slice(0, 32)}${u.caption.length > 32 ? '...' : ''}</option>`;
+      }).join('');
+      if (currentVal && state.uploads.some(u => u.id === currentVal)) {
+        select.value = currentVal;
+      }
+      updateMerchPreview();
+    }
+
+    function updateMerchPreview() {
+      const select = document.getElementById('merch-photo-select');
+      if (!select) return;
+      const upload = state.uploads.find(u => u.id === select.value) || state.uploads[0];
+      if (!upload) return;
+      const prompt = PROMPTS.find(p => p.id === upload.promptId) || PROMPTS[0];
+      const img = document.getElementById('tee-preview-img');
+      const code = document.getElementById('tee-preview-code');
+      const stampEl = document.getElementById('tee-preview-stamp');
+      const stampVal = document.getElementById('merch-stamp')?.value.trim() || '';
+      if (img) img.src = upload.image;
+      if (code) code.textContent = prompt.code;
+      if (stampEl) {
+        if (stampVal) {
+          stampEl.textContent = stampVal;
+          stampEl.classList.remove('hidden');
+        } else {
+          stampEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function setTeeColor(hex, name) {
+      state.selectedTeeColor = hex;
+      state.selectedTeeColorName = name;
+      const body = document.getElementById('tee-body');
+      if (body) body.setAttribute('fill', hex);
+
+      const map = { '#FFFFFF': 'color-white', '#0000FF': 'color-cobalt', '#D4FF00': 'color-lime' };
+      Object.values(map).forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.remove('ring-2', 'ring-tangerine');
+      });
+      const activeBtn = document.getElementById(map[hex]);
+      if (activeBtn) activeBtn.classList.add('ring-2', 'ring-tangerine');
+    }
+
+    function setTeePlacement(placement) {
+      state.selectedTeePlacement = placement;
+      const frame = document.getElementById('tee-print-frame');
+      const badge = document.getElementById('mockup-placement-badge');
+      const frontBtn = document.getElementById('place-front');
+      const backBtn = document.getElementById('place-back');
+
+      if (placement === 'front') {
+        if (frame) { frame.style.top = '31%'; frame.style.width = '34%'; }
+        if (badge) badge.textContent = 'FRONT CHEST';
+        if (frontBtn) frontBtn.className = 'pixel-btn-sm flex-1 py-2 text-xs font-pixel font-bold bg-cobalt text-white';
+        if (backBtn) backBtn.className = 'pixel-btn-sm flex-1 py-2 text-xs font-pixel font-bold bg-white text-cobalt';
+      } else {
+        if (frame) { frame.style.top = '28%'; frame.style.width = '46%'; }
+        if (badge) badge.textContent = 'BIG BACK PRINT';
+        if (backBtn) backBtn.className = 'pixel-btn-sm flex-1 py-2 text-xs font-pixel font-bold bg-cobalt text-white';
+        if (frontBtn) frontBtn.className = 'pixel-btn-sm flex-1 py-2 text-xs font-pixel font-bold bg-white text-cobalt';
+      }
+    }
+
+    function setTeeSize(size) {
+      state.selectedTeeSize = size;
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        if (btn.textContent.trim() === size) {
+          btn.className = 'size-btn pixel-btn-sm py-2 font-pixel text-xs font-bold bg-cobalt text-white';
+        } else {
+          btn.className = 'size-btn pixel-btn-sm py-2 font-pixel text-xs font-bold bg-white text-cobalt';
+        }
+      });
+    }
+
+    function submitMerchRequest() {
+      const select = document.getElementById('merch-photo-select');
+      const upload = state.uploads.find(u => u.id === select?.value) || state.uploads[0];
+      if (!upload) return;
+      const prompt = PROMPTS.find(p => p.id === upload.promptId) || PROMPTS[0];
+      const name = document.getElementById('merch-name')?.value.trim() || 'Explorer';
+      const email = document.getElementById('merch-email')?.value.trim();
+      const stamp = document.getElementById('merch-stamp')?.value.trim();
+
+      state.merchRequests.unshift({
+        id: 'mr_' + Date.now(),
+        photoId: upload.id,
+        promptCode: prompt.code,
+        colorName: state.selectedTeeColorName,
+        size: state.selectedTeeSize,
+        placement: state.selectedTeePlacement === 'front' ? 'FRONT' : 'BIG BACK',
+        stamp: stamp || '',
+        name: email ? `${name} (${email})` : name,
+        status: 'QUEUED'
+      });
+
+      saveState();
+      renderMerchRequests();
+      showToast(`Custom ${state.selectedTeeColorName} Tee (${state.selectedTeeSize}) requested!`);
+    }
+
+    function renderMerchRequests() {
+      const list = document.getElementById('merch-requests-list');
+      const count = document.getElementById('merch-req-count');
+      if (count) count.textContent = state.merchRequests.length;
+      if (!list) return;
+
+      if (state.merchRequests.length === 0) {
+        list.innerHTML = `<div class="col-span-full text-xs text-cobalt/70">No merch requests yet. Pick a photo above to request a custom tee!</div>`;
+        return;
+      }
+
+      list.innerHTML = state.merchRequests.map(req => `
+        <div class="pixel-box p-3 bg-white flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="font-pixel text-xs font-bold text-cobalt truncate">${req.promptCode} • ${req.colorName} • ${req.size} • ${req.placement}</div>
+            <div class="text-[11px] text-cobalt/75 truncate">Requested by ${req.name}</div>
+          </div>
+          <span class="bg-lime border border-cobalt px-2 py-0.5 font-pixel text-[10px] shrink-0">${req.status}</span>
+        </div>
+      `).join('');
+    }
+
+    // ==========================================
+    // COUNTDOWN TIMER
+    // ==========================================
+    function startCountdown() {
+      const badge = document.getElementById('countdown-badge');
+      if (!badge) return;
+
+      function updateTimer() {
+        const now = new Date();
+        const midnight = new Date(now);
+        midnight.setHours(24, 0, 0, 0);
+        const diff = Math.max(0, Math.floor((midnight - now) / 1000));
+        const hrs = String(Math.floor(diff / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+        const secs = String(diff % 60).padStart(2, '0');
+        badge.textContent = `${hrs}:${mins}:${secs} LEFT`;
+      }
+
+      updateTimer();
+      setInterval(updateTimer, 1000);
+    }
+
+    // Initialize App
+    loadState();
+    renderPrompts();
+    startCountdown();
+  </script>
+</body>
+</html>
