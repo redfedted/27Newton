@@ -7,10 +7,16 @@ CREATE TABLE IF NOT EXISTS public.prompts (
   code TEXT NOT NULL,
   title TEXT NOT NULL,
   vibe TEXT NOT NULL CHECK (vibe IN ('EASY', 'CHILL', 'RARE')),
+  cadence TEXT NOT NULL DEFAULT 'daily' CHECK (cadence IN ('daily', 'weekly')),
   description TEXT NOT NULL,
   is_featured BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- If you already created the prompts table earlier, run this once:
+ALTER TABLE public.prompts
+  ADD COLUMN IF NOT EXISTS cadence TEXT NOT NULL DEFAULT 'daily'
+  CHECK (cadence IN ('daily', 'weekly'));
 
 -- 2. Uploads (Photo Journal entries)
 CREATE TABLE IF NOT EXISTS public.uploads (

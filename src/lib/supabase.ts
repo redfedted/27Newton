@@ -104,6 +104,7 @@ export async function fetchJournalData(): Promise<{
             code: p.code,
             title: p.title,
             vibe: p.vibe,
+            cadence: (p.cadence as "daily" | "weekly") || "daily",
             desc: p.description,
             isFeatured: p.is_featured,
           }))

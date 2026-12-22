@@ -238,11 +238,18 @@ export function PromptsTab({
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="font-mono text-xs font-bold text-cobalt/70">{p.code}</span>
-                  <span
-                    className={`${badgeClass} border border-cobalt rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold`}
-                  >
-                    {p.vibe}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {p.cadence === "weekly" && (
+                      <span className="bg-white text-cobalt border border-cobalt rounded-full px-2 py-0.5 font-mono text-[10px] font-bold">
+                        WEEKLY
+                      </span>
+                    )}
+                    <span
+                      className={`${badgeClass} border border-cobalt rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold`}
+                    >
+                      {p.vibe}
+                    </span>
+                  </div>
                 </div>
                 <h3 className="font-display text-xl sm:text-2xl leading-snug text-cobalt mb-2">
                   {p.title}

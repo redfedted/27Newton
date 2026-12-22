@@ -1,5 +1,6 @@
 export type TabName = "prompts" | "uploads" | "merch";
 export type PromptVibe = "EASY" | "CHILL" | "RARE";
+export type PromptCadence = "daily" | "weekly";
 export type TimeOfDay = "Morning" | "Golden Hour" | "Night";
 export type WeatherMood = "Sunny" | "Cloudy" | "Rainy";
 export type TeeColorHex = "#FFFFFF" | "#0000FF" | "#EEF2FF";
@@ -12,6 +13,7 @@ export interface PromptItem {
   code: string;
   title: string;
   vibe: PromptVibe;
+  cadence?: PromptCadence;
   desc: string;
   isFeatured?: boolean;
 }
