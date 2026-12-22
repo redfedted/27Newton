@@ -182,8 +182,10 @@ export function JournalApp() {
     const nextXp = xp + 10;
     let nextMerch = merchRequests;
 
-    await persistUpload(newUpload);
-    await persistLikeToggle(newUpload.id, true);
+    const saveResult = await persistUpload(newUpload);
+    if (saveResult.ok) {
+      await persistLikeToggle(newUpload.id, true);
+    }
 
     if (payload.requestMerch) {
       const newReq: MerchRequest = {
@@ -209,11 +211,15 @@ export function JournalApp() {
     triggerCaptureCelebration();
     setUploadFilter("all");
     switchTab("uploads");
-    showToast(
-      payload.requestMerch
-        ? "Saved + Tee requested! Grass touched +10 XP"
-        : "Photo logged! Grass touched +10 XP"
-    );
+    if (!saveResult.ok) {
+      showToast(`Saved locally only: ${saveResult.error}`);
+    } else {
+      showToast(
+        payload.requestMerch
+          ? "Saved + Tee requested! Grass touched +10 XP"
+          : "Photo logged! Grass touched +10 XP"
+      );
+    }
   }
 
   async function handleToggleLike(uploadId: string) {

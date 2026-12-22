@@ -12,8 +12,11 @@ import type {
   WeatherMood,
 } from "@/types/journal";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const rawSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+const supabaseUrl = rawSupabaseUrl
+  ?.replace(/\/rest\/v1\/?$/i, "")
+  .replace(/\/+$/, "");
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
@@ -203,12 +206,16 @@ export async function uploadPhotoToStorage(
   return data.publicUrl;
 }
 
-export async function persistUpload(upload: UploadItem): Promise<void> {
+export async function persistUpload(
+  upload: UploadItem
+): Promise<{ ok: boolean; error?: string }> {
   const supabase = getSupabaseClient();
-  if (!supabase) return;
+  if (!supabase) {
+    return { ok: false, error: "Supabase not configured (using localStorage only)" };
+  }
 
   const explorerId = getExplorerId();
-  await supabase.from("uploads").insert({
+  const { error } = await supabase.from("uploads").insert({
     id: upload.id,
     prompt_id: upload.promptId,
     caption: upload.caption,
@@ -219,6 +226,13 @@ export async function persistUpload(upload: UploadItem): Promise<void> {
     explorer_id: explorerId,
     image_url: upload.image,
   });
+
+  if (error) {
+    console.error("Supabase persistUpload error:", error.message);
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
 }
 
 export async function persistLikeToggle(
