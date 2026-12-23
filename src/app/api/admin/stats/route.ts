@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getAdminSupabase, verifyAdminAuth } from "@/lib/admin-server";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET(request: Request) {
   const authError = verifyAdminAuth(request);
   if (authError) return authError;
@@ -119,25 +122,32 @@ export async function GET(request: Request) {
       createdAt: p.created_at,
     }));
 
-    return NextResponse.json({
-      hasServiceKey,
-      metrics: {
-        totalUploads: uploads.length,
-        uploadsToday,
-        uploadsLast7Days,
-        uniqueUsers: uniqueExplorers.size,
-        totalLikes: likes.length,
-        totalDropVotes: votes.length,
-        totalUpvotes: likes.length + votes.length,
-        totalPrompts: prompts.length,
-        totalMerchRequests: merchRequests.length,
-        queuedMerchRequests: merchRequests.filter((m) => m.status === "QUEUED").length,
+    return NextResponse.json(
+      {
+        hasServiceKey,
+        metrics: {
+          totalUploads: uploads.length,
+          uploadsToday,
+          uploadsLast7Days,
+          uniqueUsers: uniqueExplorers.size,
+          totalLikes: likes.length,
+          totalDropVotes: votes.length,
+          totalUpvotes: likes.length + votes.length,
+          totalPrompts: prompts.length,
+          totalMerchRequests: merchRequests.length,
+          queuedMerchRequests: merchRequests.filter((m) => m.status === "QUEUED").length,
+        },
+        dailyTrend,
+        prompts: promptStats,
+        topUploads,
+        merchRequests,
       },
-      dailyTrend,
-      prompts: promptStats,
-      topUploads,
-      merchRequests,
-    });
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to load admin stats" },

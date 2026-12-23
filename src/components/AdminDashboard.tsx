@@ -93,7 +93,8 @@ export function AdminDashboard() {
     setLoading(true);
     setAuthError(null);
     try {
-      const res = await fetch("/api/admin/stats", {
+      const res = await fetch(`/api/admin/stats?t=${Date.now()}`, {
+        cache: "no-store",
         headers: { "x-admin-password": pass },
       });
       const json = await res.json();
