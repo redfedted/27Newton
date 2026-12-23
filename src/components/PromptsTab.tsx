@@ -122,14 +122,14 @@ export function PromptsTab({
 
           <div className="my-3">
             <div className="text-xs font-mono font-bold text-cobalt/70 mb-1">
-              {featuredPrompt.code} // EASY • CHILL
+              {featuredPrompt.code} // {featuredPrompt.vibe} •{" "}
+              {(featuredPrompt.cadence || "daily").toUpperCase()}
             </div>
             <h2 className="font-display text-2xl sm:text-3xl text-cobalt leading-snug mb-3">
               {featuredPrompt.title}
             </h2>
             <p className="text-xs sm:text-sm font-mono text-cobalt/80 leading-relaxed">
-              Check under peepal trees, potted balconies, or sidewalk cracks. Bonus points if
-              it&apos;s slightly nibbled by a caterpillar.
+              {featuredPrompt.desc}
             </p>
           </div>
 
