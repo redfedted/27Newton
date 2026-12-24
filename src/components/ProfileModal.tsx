@@ -28,6 +28,7 @@ interface ProfileModalProps {
   mode: "edit" | "view";
   viewedProfile: ExplorerProfile | null;
   myProfile: ExplorerProfile | null;
+  xp: number;
   uploads: UploadItem[];
   onClose: () => void;
   onSwitchToEdit: () => void;
@@ -44,6 +45,7 @@ export function ProfileModal({
   mode,
   viewedProfile,
   myProfile,
+  xp,
   uploads,
   onClose,
   onSwitchToEdit,
@@ -237,6 +239,7 @@ export function ProfileModal({
                     </div>
                     <div className="font-mono text-xs font-bold text-cobalt/75">
                       {activeViewProfile.handle}
+                      {isOwnViewedProfile && ` • ${xp} XP`}
                     </div>
                     {activeViewProfile.bio && (
                       <p className="font-mono text-xs text-cobalt/80 mt-1">

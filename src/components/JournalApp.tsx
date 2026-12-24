@@ -160,6 +160,7 @@ export function JournalApp() {
       setProfileModalMode("edit");
     }
     setIsProfileModalOpen(true);
+    showToast(`Certified Noticer! Grass touched: ${xp} XP`);
   }
 
   function handleOpenExplorerProfile(upload: UploadItem) {
@@ -410,7 +411,6 @@ export function JournalApp() {
         myProfile={myProfile}
         onSwitchTab={switchTab}
         onOpenProfileModal={handleOpenOwnProfile}
-        onOpenStatsToast={() => showToast(`Certified Noticer! Grass touched: ${xp} XP`)}
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
@@ -485,6 +485,7 @@ export function JournalApp() {
         mode={profileModalMode}
         viewedProfile={viewedProfile}
         myProfile={myProfile}
+        xp={xp}
         uploads={uploads}
         onClose={() => {
           setIsProfileModalOpen(false);

@@ -8,7 +8,6 @@ interface HeaderProps {
   myProfile: ExplorerProfile | null;
   onSwitchTab: (tab: TabName) => void;
   onOpenProfileModal: () => void;
-  onOpenStatsToast: () => void;
 }
 
 export function Header({
@@ -17,7 +16,6 @@ export function Header({
   myProfile,
   onSwitchTab,
   onOpenProfileModal,
-  onOpenStatsToast,
 }: HeaderProps) {
   return (
     <>
@@ -98,24 +96,15 @@ export function Header({
               </button>
             </nav>
 
-            {/* Explorer Profile Pill */}
+            {/* Custom Pixel-Art Side-Profile Head Logo Icon (Profile + Certified Noticer) */}
             <button
               type="button"
               onClick={onOpenProfileModal}
-              title={myProfile ? `${myProfile.displayName} (${myProfile.handle})` : "Create Explorer Profile"}
-              className="pixel-btn-sm px-2.5 sm:px-3 py-1.5 font-mono text-xs font-bold bg-ice text-cobalt hover:bg-cobalt hover:text-white flex items-center gap-1.5"
-            >
-              <span className="text-sm leading-none">{myProfile?.avatarEmoji || "🌿"}</span>
-              <span className="hidden sm:inline">
-                {myProfile ? myProfile.handle : "PROFILE"}
-              </span>
-            </button>
-
-            {/* Custom Pixel-Art Side-Profile Head Logo Icon */}
-            <button
-              type="button"
-              onClick={onOpenStatsToast}
-              title="Certified Noticer"
+              title={
+                myProfile
+                  ? `${myProfile.avatarEmoji} ${myProfile.handle} — Certified Noticer`
+                  : "Certified Noticer — Open Profile"
+              }
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-[1.5px] border-cobalt bg-white hover:bg-ice transition-colors flex items-center justify-center shrink-0 pixel-btn-sm"
             >
               <svg
