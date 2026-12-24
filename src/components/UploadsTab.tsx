@@ -1,10 +1,11 @@
 "use client";
 
-import type { PromptItem, UploadItem } from "@/types/journal";
+import type { ExplorerProfile, PromptItem, UploadItem } from "@/types/journal";
 
 interface UploadsTabProps {
   prompts: PromptItem[];
   uploads: UploadItem[];
+  profilesById: Record<string, ExplorerProfile>;
   uploadFilter: string;
   uploadScope: "all" | "mine";
   onSetFilter: (promptId: string) => void;
@@ -14,11 +15,13 @@ interface UploadsTabProps {
   onDownloadStoryCard: (upload: UploadItem) => void;
   onSendToMerch: (uploadId: string) => void;
   onOpenUploadModal: (promptId: string) => void;
+  onOpenExplorerProfile: (upload: UploadItem) => void;
 }
 
 export function UploadsTab({
   prompts,
   uploads,
+  profilesById,
   uploadFilter,
   uploadScope,
   onSetFilter,
@@ -28,6 +31,7 @@ export function UploadsTab({
   onDownloadStoryCard,
   onSendToMerch,
   onOpenUploadModal,
+  onOpenExplorerProfile,
 }: UploadsTabProps) {
   const topSpecimen =
     uploads.length > 0
@@ -96,8 +100,19 @@ export function UploadsTab({
               {topSpecimen.caption}
             </h2>
             <p className="font-mono text-xs text-cobalt/75">
-              ◎ {topSpecimen.location || "Outdoors"} • Spotted by {topSpecimen.author} •{" "}
-              {topSpecimen.likes} likes
+              ◎ {topSpecimen.location || "Outdoors"} • Spotted by{" "}
+              <button
+                type="button"
+                onClick={() => onOpenExplorerProfile(topSpecimen)}
+                className="underline decoration-1 font-bold hover:opacity-75"
+              >
+                {(topSpecimen.explorerId && profilesById[topSpecimen.explorerId]?.avatarEmoji) ||
+                  topSpecimen.authorAvatar ||
+                  "🌿"}{" "}
+                {(topSpecimen.explorerId && profilesById[topSpecimen.explorerId]?.handle) ||
+                  topSpecimen.author}
+              </button>{" "}
+              • {topSpecimen.likes} likes
             </p>
             <div className="flex flex-wrap gap-2 pt-2">
               <button
@@ -211,10 +226,20 @@ export function UploadsTab({
                     <p className="font-display text-base sm:text-lg text-cobalt leading-snug mb-1.5">
                       {u.caption}
                     </p>
-                    <div className="flex items-center justify-between font-mono text-[11px] text-cobalt/75 mb-2">
-                      <span>◎ {u.location || "Outdoors"}</span>
-                      <span>
-                        {u.author} • {u.time}
+                    <div className="flex items-center justify-between font-mono text-[11px] text-cobalt/75 mb-2 gap-2">
+                      <span className="truncate">◎ {u.location || "Outdoors"}</span>
+                      <span className="shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onOpenExplorerProfile(u)}
+                          className="underline decoration-1 font-bold hover:opacity-75"
+                        >
+                          {(u.explorerId && profilesById[u.explorerId]?.avatarEmoji) ||
+                            u.authorAvatar ||
+                            "🌿"}{" "}
+                          {(u.explorerId && profilesById[u.explorerId]?.handle) || u.author}
+                        </button>{" "}
+                        • {u.time}
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5 mb-3">

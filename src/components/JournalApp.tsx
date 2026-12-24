@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Header } from "@/components/Header";
 import { MerchTab } from "@/components/MerchTab";
+import { ProfileModal } from "@/components/ProfileModal";
 import { PromptsTab } from "@/components/PromptsTab";
 import { UploadModal } from "@/components/UploadModal";
 import { UploadsTab } from "@/components/UploadsTab";
@@ -14,13 +15,16 @@ import {
 import { downloadStoryCardPng } from "@/lib/image-utils";
 import {
   fetchJournalData,
+  getExplorerId,
   persistDropVoteToggle,
   persistLikeToggle,
   persistMerchRequest,
   persistUpload,
   uploadPhotoToStorage,
+  upsertExplorerProfile,
 } from "@/lib/supabase";
 import type {
+  ExplorerProfile,
   MerchRequest,
   PromptItem,
   TabName,
@@ -44,6 +48,8 @@ export function JournalApp() {
   const [prompts, setPrompts] = useState<PromptItem[]>(PROMPTS);
   const [uploads, setUploads] = useState<UploadItem[]>(INITIAL_UPLOADS);
   const [merchRequests, setMerchRequests] = useState<MerchRequest[]>(INITIAL_MERCH_REQUESTS);
+  const [profilesById, setProfilesById] = useState<Record<string, ExplorerProfile>>({});
+  const [myProfile, setMyProfile] = useState<ExplorerProfile | null>(null);
   const [xp, setXp] = useState<number>(40);
 
   const [uploadFilter, setUploadFilter] = useState<string>("all");
@@ -52,6 +58,11 @@ export function JournalApp() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalPromptId, setModalPromptId] = useState("p01");
+
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [profileModalMode, setProfileModalMode] = useState<"edit" | "view">("edit");
+  const [viewedProfile, setViewedProfile] = useState<ExplorerProfile | null>(null);
+  const [pendingUploadPromptId, setPendingUploadPromptId] = useState<string | null>(null);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -66,6 +77,8 @@ export function JournalApp() {
       setPrompts(data.prompts);
       setUploads(data.uploads);
       setMerchRequests(data.merchRequests);
+      setProfilesById(data.profilesById);
+      setMyProfile(data.myProfile);
       setXp(data.xp);
       if (data.uploads.length > 0) {
         setSelectedMerchPhotoId(data.uploads[0].id);
@@ -125,8 +138,89 @@ export function JournalApp() {
   }
 
   function openUploadModal(promptId: string) {
+    if (!myProfile) {
+      setPendingUploadPromptId(promptId);
+      setViewedProfile(null);
+      setProfileModalMode("edit");
+      setIsProfileModalOpen(true);
+      showToast("Pick an emoji & handle first so others know who spotted it!");
+      return;
+    }
     setModalPromptId(promptId);
     setIsModalOpen(true);
+  }
+
+  function handleOpenOwnProfile() {
+    setPendingUploadPromptId(null);
+    if (myProfile) {
+      setViewedProfile(myProfile);
+      setProfileModalMode("view");
+    } else {
+      setViewedProfile(null);
+      setProfileModalMode("edit");
+    }
+    setIsProfileModalOpen(true);
+  }
+
+  function handleOpenExplorerProfile(upload: UploadItem) {
+    setPendingUploadPromptId(null);
+    const existing = upload.explorerId ? profilesById[upload.explorerId] : undefined;
+    const fallbackProfile: ExplorerProfile = existing || {
+      explorerId: upload.explorerId || upload.author,
+      handle: upload.author,
+      displayName: upload.author.replace(/^@/, ""),
+      avatarEmoji: upload.authorAvatar || "🌿",
+      bio: "",
+    };
+    setViewedProfile(fallbackProfile);
+    setProfileModalMode("view");
+    setIsProfileModalOpen(true);
+  }
+
+  async function handleSaveProfile(input: {
+    handle: string;
+    displayName: string;
+    avatarEmoji: string;
+    bio: string;
+  }): Promise<{ ok: boolean; error?: string }> {
+    const res = await upsertExplorerProfile(input);
+    if (!res.ok || !res.profile) {
+      return { ok: false, error: res.error || "Could not save profile." };
+    }
+
+    const savedProfile = res.profile;
+    setMyProfile(savedProfile);
+    setProfilesById((prev) => ({
+      ...prev,
+      [savedProfile.explorerId]: savedProfile,
+    }));
+
+    setUploads((prev) => {
+      const updated = prev.map((u) =>
+        u.mine
+          ? {
+              ...u,
+              author: savedProfile.handle,
+              authorAvatar: savedProfile.avatarEmoji,
+              explorerId: savedProfile.explorerId,
+            }
+          : u
+      );
+      saveLocalSnapshot(updated, merchRequests, xp);
+      return updated;
+    });
+
+    setIsProfileModalOpen(false);
+    showToast(`Profile saved as ${savedProfile.avatarEmoji} ${savedProfile.handle}`);
+
+    if (pendingUploadPromptId) {
+      const nextPrompt = pendingUploadPromptId;
+      setPendingUploadPromptId(null);
+      setModalPromptId(nextPrompt);
+      setIsModalOpen(true);
+    }
+
+    return { ok: true };
   }
 
   function handleShufflePrompt() {
@@ -161,6 +255,7 @@ export function JournalApp() {
       }
     }
 
+    const explorerId = getExplorerId();
     const newUpload: UploadItem = {
       id: uploadId,
       promptId: payload.promptId,
@@ -168,7 +263,9 @@ export function JournalApp() {
       location: payload.location,
       timeTag: payload.timeTag,
       weatherTag: payload.weatherTag,
-      author: "@you",
+      author: myProfile?.handle || "@you",
+      authorAvatar: myProfile?.avatarEmoji || "🌿",
+      explorerId,
       time: "Just now",
       likes: 1,
       liked: true,
@@ -176,6 +273,7 @@ export function JournalApp() {
       dropVoted: false,
       mine: true,
       image: finalImageUrl,
+      createdAt: new Date().toISOString(),
     };
 
     const nextUploads = [newUpload, ...uploads];
@@ -309,7 +407,9 @@ export function JournalApp() {
       <Header
         activeTab={activeTab}
         uploadCount={uploads.length}
+        myProfile={myProfile}
         onSwitchTab={switchTab}
+        onOpenProfileModal={handleOpenOwnProfile}
         onOpenStatsToast={() => showToast(`Certified Noticer! Grass touched: ${xp} XP`)}
       />
 
@@ -331,6 +431,7 @@ export function JournalApp() {
           <UploadsTab
             prompts={prompts}
             uploads={uploads}
+            profilesById={profilesById}
             uploadFilter={uploadFilter}
             uploadScope={uploadScope}
             onSetFilter={setUploadFilter}
@@ -340,6 +441,7 @@ export function JournalApp() {
             onDownloadStoryCard={handleDownloadStoryCard}
             onSendToMerch={handleSendToMerch}
             onOpenUploadModal={openUploadModal}
+            onOpenExplorerProfile={handleOpenExplorerProfile}
           />
         )}
 
@@ -376,6 +478,20 @@ export function JournalApp() {
         prompts={prompts}
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleUploadSubmit}
+      />
+
+      <ProfileModal
+        isOpen={isProfileModalOpen}
+        mode={profileModalMode}
+        viewedProfile={viewedProfile}
+        myProfile={myProfile}
+        uploads={uploads}
+        onClose={() => {
+          setIsProfileModalOpen(false);
+          setPendingUploadPromptId(null);
+        }}
+        onSwitchToEdit={() => setProfileModalMode("edit")}
+        onSaveProfile={handleSaveProfile}
       />
 
       {/* Toast Notification */}

@@ -1,18 +1,22 @@
 "use client";
 
-import type { TabName } from "@/types/journal";
+import type { ExplorerProfile, TabName } from "@/types/journal";
 
 interface HeaderProps {
   activeTab: TabName;
   uploadCount: number;
+  myProfile: ExplorerProfile | null;
   onSwitchTab: (tab: TabName) => void;
+  onOpenProfileModal: () => void;
   onOpenStatsToast: () => void;
 }
 
 export function Header({
   activeTab,
   uploadCount,
+  myProfile,
   onSwitchTab,
+  onOpenProfileModal,
   onOpenStatsToast,
 }: HeaderProps) {
   return (
@@ -93,6 +97,19 @@ export function Header({
                 MERCH
               </button>
             </nav>
+
+            {/* Explorer Profile Pill */}
+            <button
+              type="button"
+              onClick={onOpenProfileModal}
+              title={myProfile ? `${myProfile.displayName} (${myProfile.handle})` : "Create Explorer Profile"}
+              className="pixel-btn-sm px-2.5 sm:px-3 py-1.5 font-mono text-xs font-bold bg-ice text-cobalt hover:bg-cobalt hover:text-white flex items-center gap-1.5"
+            >
+              <span className="text-sm leading-none">{myProfile?.avatarEmoji || "🌿"}</span>
+              <span className="hidden sm:inline">
+                {myProfile ? myProfile.handle : "PROFILE"}
+              </span>
+            </button>
 
             {/* Custom Pixel-Art Side-Profile Head Logo Icon */}
             <button

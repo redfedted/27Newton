@@ -5,6 +5,7 @@ import {
   PROMPTS,
 } from "@/lib/constants";
 import type {
+  ExplorerProfile,
   MerchRequest,
   PromptItem,
   TimeOfDay,
@@ -55,25 +56,67 @@ function formatRelativeTime(isoDate?: string): string {
   return `${Math.floor(diffSec / 86400)}d ago`;
 }
 
+const PROFILE_STORAGE_KEY = "27n_profile";
+
+export function normalizeHandle(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, "")
+    .replace(/[^a-z0-9._]/g, "");
+  return cleaned ? `@${cleaned.slice(0, 24)}` : "";
+}
+
+export function loadLocalProfile(): ExplorerProfile | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ExplorerProfile;
+    if (!parsed?.handle) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalProfile(profile: ExplorerProfile): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export async function fetchJournalData(): Promise<{
   prompts: PromptItem[];
   uploads: UploadItem[];
   merchRequests: MerchRequest[];
+  profilesById: Record<string, ExplorerProfile>;
+  myProfile: ExplorerProfile | null;
   xp: number;
   usingSupabase: boolean;
 }> {
   const supabase = getSupabaseClient();
   const explorerId = getExplorerId();
+  const localProfile = loadLocalProfile();
 
   if (!supabase) {
     try {
       const savedUploads = localStorage.getItem("27n_uploads");
       const savedMerch = localStorage.getItem("27n_merch");
       const savedXp = localStorage.getItem("27n_xp");
+      const profilesById: Record<string, ExplorerProfile> = {};
+      if (localProfile) {
+        profilesById[localProfile.explorerId] = localProfile;
+      }
       return {
         prompts: PROMPTS,
         uploads: savedUploads ? JSON.parse(savedUploads) : INITIAL_UPLOADS,
         merchRequests: savedMerch ? JSON.parse(savedMerch) : INITIAL_MERCH_REQUESTS,
+        profilesById,
+        myProfile: localProfile,
         xp: savedXp ? parseInt(savedXp, 10) : 40,
         usingSupabase: false,
       };
@@ -82,6 +125,8 @@ export async function fetchJournalData(): Promise<{
         prompts: PROMPTS,
         uploads: INITIAL_UPLOADS,
         merchRequests: INITIAL_MERCH_REQUESTS,
+        profilesById: localProfile ? { [localProfile.explorerId]: localProfile } : {},
+        myProfile: localProfile,
         xp: 40,
         usingSupabase: false,
       };
@@ -89,13 +134,34 @@ export async function fetchJournalData(): Promise<{
   }
 
   try {
-    const [promptsRes, uploadsRes, likesRes, votesRes, merchRes] = await Promise.all([
+    const [promptsRes, uploadsRes, likesRes, votesRes, merchRes, profilesRes] = await Promise.all([
       supabase.from("prompts").select("*").order("id", { ascending: true }),
       supabase.from("uploads").select("*").order("created_at", { ascending: false }),
       supabase.from("likes").select("upload_id, explorer_id"),
       supabase.from("drop_votes").select("upload_id, explorer_id"),
       supabase.from("merch_requests").select("*").order("created_at", { ascending: false }),
+      supabase.from("profiles").select("*"),
     ]);
+
+    const profilesById: Record<string, ExplorerProfile> = {};
+    if (!profilesRes.error && profilesRes.data) {
+      for (const row of profilesRes.data) {
+        profilesById[row.explorer_id] = {
+          explorerId: row.explorer_id,
+          handle: row.handle,
+          displayName: row.display_name,
+          avatarEmoji: row.avatar_emoji || "🌿",
+          bio: row.bio || "",
+          createdAt: row.created_at,
+        };
+      }
+    }
+
+    const myProfile = profilesById[explorerId] ?? localProfile ?? null;
+    if (myProfile) {
+      profilesById[explorerId] = myProfile;
+      saveLocalProfile(myProfile);
+    }
 
     const prompts: PromptItem[] =
       promptsRes.data && promptsRes.data.length > 0
@@ -131,6 +197,7 @@ export async function fetchJournalData(): Promise<{
         ? uploadsRes.data.map((u) => {
             const likeInfo = likesMap.get(u.id) ?? { count: 0, liked: false };
             const voteInfo = votesMap.get(u.id) ?? { count: 0, voted: false };
+            const posterProfile = u.explorer_id ? profilesById[u.explorer_id] : undefined;
             return {
               id: u.id,
               promptId: u.prompt_id,
@@ -138,7 +205,9 @@ export async function fetchJournalData(): Promise<{
               location: u.location || "Outdoors",
               timeTag: (u.time_tag as TimeOfDay) || "Golden Hour",
               weatherTag: (u.weather_tag as WeatherMood) || "Cloudy",
-              author: u.author || "@you",
+              author: posterProfile?.handle || u.author || "@you",
+              authorAvatar: posterProfile?.avatarEmoji,
+              explorerId: u.explorer_id,
               time: formatRelativeTime(u.created_at),
               likes: likeInfo.count,
               liked: likeInfo.liked,
@@ -172,16 +241,69 @@ export async function fetchJournalData(): Promise<{
     const savedXp = localStorage.getItem("27n_xp");
     const xp = Math.max(savedXp ? parseInt(savedXp, 10) : 40, myUploadsCount * 10);
 
-    return { prompts, uploads, merchRequests, xp, usingSupabase: true };
+    return { prompts, uploads, merchRequests, profilesById, myProfile, xp, usingSupabase: true };
   } catch {
     return {
       prompts: PROMPTS,
       uploads: INITIAL_UPLOADS,
       merchRequests: INITIAL_MERCH_REQUESTS,
+      profilesById: localProfile ? { [localProfile.explorerId]: localProfile } : {},
+      myProfile: localProfile,
       xp: 40,
       usingSupabase: false,
     };
   }
+}
+
+export async function upsertExplorerProfile(input: {
+  handle: string;
+  displayName: string;
+  avatarEmoji: string;
+  bio: string;
+}): Promise<{ ok: boolean; profile?: ExplorerProfile; error?: string }> {
+  const explorerId = getExplorerId();
+  const normalizedHandle = normalizeHandle(input.handle);
+  if (!normalizedHandle) {
+    return { ok: false, error: "Please enter a valid handle (letters or numbers)." };
+  }
+
+  const displayName = input.displayName.trim() || normalizedHandle.slice(1);
+  const profile: ExplorerProfile = {
+    explorerId,
+    handle: normalizedHandle,
+    displayName,
+    avatarEmoji: input.avatarEmoji || "🌿",
+    bio: input.bio.trim(),
+    createdAt: new Date().toISOString(),
+  };
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    saveLocalProfile(profile);
+    return { ok: true, profile };
+  }
+
+  const { error } = await supabase.from("profiles").upsert(
+    {
+      explorer_id: explorerId,
+      handle: profile.handle,
+      display_name: profile.displayName,
+      avatar_emoji: profile.avatarEmoji,
+      bio: profile.bio,
+    },
+    { onConflict: "explorer_id" }
+  );
+
+  if (error) {
+    if (error.code === "23505") {
+      return { ok: false, error: `Handle ${profile.handle} is already taken.` };
+    }
+    saveLocalProfile(profile);
+    return { ok: false, profile, error: error.message };
+  }
+
+  saveLocalProfile(profile);
+  return { ok: true, profile };
 }
 
 export async function uploadPhotoToStorage(

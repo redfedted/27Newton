@@ -66,12 +66,23 @@ CREATE TABLE IF NOT EXISTS public.merch_requests (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- 6. Explorer Profiles (Emoji avatar + handle)
+CREATE TABLE IF NOT EXISTS public.profiles (
+  explorer_id TEXT PRIMARY KEY,
+  handle TEXT UNIQUE NOT NULL,
+  display_name TEXT NOT NULL,
+  avatar_emoji TEXT NOT NULL DEFAULT '🌿',
+  bio TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Enable Row Level Security (public read/write for anonymous field explorers; tighten with Supabase Auth if desired)
 ALTER TABLE public.prompts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.uploads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.likes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.drop_votes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.merch_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Public read prompts" ON public.prompts FOR SELECT USING (true);
 CREATE POLICY "Public read uploads" ON public.uploads FOR SELECT USING (true);
@@ -87,6 +98,10 @@ CREATE POLICY "Public delete drop_votes" ON public.drop_votes FOR DELETE USING (
 
 CREATE POLICY "Public read merch_requests" ON public.merch_requests FOR SELECT USING (true);
 CREATE POLICY "Public insert merch_requests" ON public.merch_requests FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Public read profiles" ON public.profiles FOR SELECT USING (true);
+CREATE POLICY "Public insert profiles" ON public.profiles FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public update profiles" ON public.profiles FOR UPDATE USING (true) WITH CHECK (true);
 
 -- Seed initial prompts
 INSERT INTO public.prompts (id, code, title, vibe, description, is_featured) VALUES

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { computeFieldLogStreak } from "@/lib/streak";
 import type { MerchRequest, PromptItem, UploadItem } from "@/types/journal";
 
 interface PromptsTabProps {
@@ -47,7 +48,7 @@ export function PromptsTab({
   const potdCount = uploads.filter((u) => u.promptId === featuredPrompt.id).length;
 
   const myCount = uploads.filter((u) => u.mine).length;
-  const streakDays = Math.min(14, Math.max(3, myCount));
+  const { streakDays, last14Days } = computeFieldLogStreak(uploads);
 
   const badges = [
     { label: "FIRST LOG", unlocked: myCount >= 1 },
@@ -156,18 +157,15 @@ export function PromptsTab({
             </span>
           </div>
           <div className="grid grid-cols-7 gap-2 mb-3">
-            {Array.from({ length: 14 }, (_, i) => {
-              const filled = i >= 14 - streakDays;
-              return (
-                <div
-                  key={i}
-                  title={`Day ${i + 1}`}
-                  className={`h-7 rounded-lg border-[1.5px] border-cobalt ${
-                    filled ? "bg-cobalt" : "bg-white"
-                  }`}
-                />
-              );
-            })}
+            {last14Days.map((day) => (
+              <div
+                key={day.dateKey}
+                title={`${day.label}${day.isToday ? " (Today)" : ""}${day.filled ? " • Logged" : ""}`}
+                className={`h-7 rounded-lg border-[1.5px] border-cobalt ${
+                  day.filled ? "bg-cobalt" : day.isToday ? "bg-ice" : "bg-white"
+                }`}
+              />
+            ))}
           </div>
           <p className="text-[11px] font-mono text-cobalt/75">
             Filled cobalt squares mark days you logged a photo.

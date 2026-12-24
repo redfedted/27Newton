@@ -26,6 +26,8 @@ export interface UploadItem {
   timeTag: TimeOfDay;
   weatherTag: WeatherMood;
   author: string;
+  authorAvatar?: string;
+  explorerId?: string;
   time: string;
   likes: number;
   liked: boolean;
@@ -33,6 +35,15 @@ export interface UploadItem {
   dropVoted: boolean;
   mine: boolean;
   image: string;
+  createdAt?: string;
+}
+
+export interface ExplorerProfile {
+  explorerId: string;
+  handle: string;
+  displayName: string;
+  avatarEmoji: string;
+  bio: string;
   createdAt?: string;
 }
 
