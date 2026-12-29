@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Header } from "@/components/Header";
 import { MerchTab } from "@/components/MerchTab";
+import { ProfileTab } from "@/components/ProfileTab";
 import { PromptsTab } from "@/components/PromptsTab";
 import { UploadModal } from "@/components/UploadModal";
 import { UploadsTab } from "@/components/UploadsTab";
@@ -23,9 +24,11 @@ import {
   persistMerchRequest,
   persistUpload,
   setActiveAuthUserId,
+  signOutUser,
   syncXpToProfile,
   toAuthUserSummary,
   uploadPhotoToStorage,
+  upsertExplorerProfile,
 } from "@/lib/supabase";
 import type {
   AuthUserSummary,
@@ -65,6 +68,9 @@ export function JournalApp() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalPromptId, setModalPromptId] = useState("p01");
+  const [viewedExplorerTarget, setViewedExplorerTarget] = useState<string | null>(null);
+  const [profileInitialEdit, setProfileInitialEdit] = useState(false);
+  const [pendingUploadPromptId, setPendingUploadPromptId] = useState<string | null>(null);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -189,16 +195,90 @@ export function JournalApp() {
 
   function openUploadModal(promptId: string) {
     if (!myProfile) {
-      router.push(`/profile?edit=1&prompt=${encodeURIComponent(promptId)}`);
+      setPendingUploadPromptId(promptId);
+      setViewedExplorerTarget(null);
+      setProfileInitialEdit(true);
+      switchTab("profile");
+      showToast("Pick an emoji & handle first so others know who spotted it!");
       return;
     }
     setModalPromptId(promptId);
     setIsModalOpen(true);
   }
 
+  function handleOpenOwnProfile() {
+    setPendingUploadPromptId(null);
+    setViewedExplorerTarget(null);
+    setProfileInitialEdit(!myProfile);
+    switchTab("profile");
+  }
+
   function handleOpenExplorerProfile(upload: UploadItem) {
-    const target = upload.explorerId || upload.author;
-    router.push(`/profile?explorer=${encodeURIComponent(target)}`);
+    setPendingUploadPromptId(null);
+    setViewedExplorerTarget(upload.explorerId || upload.author);
+    setProfileInitialEdit(false);
+    switchTab("profile");
+  }
+
+  async function handleSaveProfile(input: {
+    handle: string;
+    displayName: string;
+    avatarEmoji: string;
+    bio: string;
+  }): Promise<{ ok: boolean; error?: string }> {
+    const res = await upsertExplorerProfile({ ...input, xp });
+    if (!res.ok || !res.profile) {
+      return { ok: false, error: res.error || "Could not save profile." };
+    }
+
+    const savedProfile = res.profile;
+    setMyProfile(savedProfile);
+    setProfilesById((prev) => ({
+      ...prev,
+      [savedProfile.explorerId]: savedProfile,
+    }));
+
+    setUploads((prev) => {
+      const updated = prev.map((u) =>
+        u.mine
+          ? {
+              ...u,
+              author: savedProfile.handle,
+              authorAvatar: savedProfile.avatarEmoji,
+              explorerId: savedProfile.explorerId,
+            }
+          : u
+      );
+      saveLocalSnapshot(updated, merchRequests, xp);
+      return updated;
+    });
+
+    setProfileInitialEdit(false);
+    showToast(`Profile saved as ${savedProfile.avatarEmoji} ${savedProfile.handle}`);
+
+    if (pendingUploadPromptId) {
+      const nextPrompt = pendingUploadPromptId;
+      setPendingUploadPromptId(null);
+      setModalPromptId(nextPrompt);
+      setIsModalOpen(true);
+    }
+
+    return { ok: true };
+  }
+
+  async function handleSignOut() {
+    await signOutUser();
+    setAuthUser(null);
+    const data = await fetchJournalData(null);
+    setPrompts(data.prompts);
+    setUploads(data.uploads);
+    setMerchRequests(data.merchRequests);
+    setProfilesById(data.profilesById);
+    setMyProfile(data.myProfile);
+    setXp(data.xp);
+    setViewedExplorerTarget(null);
+    setProfileInitialEdit(!data.myProfile);
+    showToast("Signed out. Switched to local guest explorer.");
   }
 
   function handleShufflePrompt() {
@@ -389,6 +469,7 @@ export function JournalApp() {
         myProfile={myProfile}
         authUser={authUser}
         onSwitchTab={switchTab}
+        onOpenProfileTab={handleOpenOwnProfile}
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
@@ -396,7 +477,6 @@ export function JournalApp() {
           <PromptsTab
             prompts={prompts}
             uploads={uploads}
-            merchRequests={merchRequests}
             xp={xp}
             onOpenUploadModal={openUploadModal}
             onShufflePrompt={handleShufflePrompt}
@@ -432,6 +512,23 @@ export function JournalApp() {
             onSelectPhotoId={setSelectedMerchPhotoId}
             onSubmitMerchRequest={handleSubmitMerchRequest}
             onNotifyToast={showToast}
+          />
+        )}
+
+        {activeTab === "profile" && (
+          <ProfileTab
+            myProfile={myProfile}
+            viewedExplorerTarget={viewedExplorerTarget}
+            profilesById={profilesById}
+            uploads={uploads}
+            merchRequests={merchRequests}
+            xp={xp}
+            authUser={authUser}
+            initialEditMode={profileInitialEdit}
+            onSaveProfile={handleSaveProfile}
+            onSignOut={handleSignOut}
+            onBackToOwnProfile={handleOpenOwnProfile}
+            onOpenPrompts={() => switchTab("prompts")}
           />
         )}
       </main>

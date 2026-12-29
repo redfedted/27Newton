@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { AuthUserSummary, ExplorerProfile, TabName } from "@/types/journal";
 
 interface HeaderProps {
@@ -9,6 +8,7 @@ interface HeaderProps {
   myProfile: ExplorerProfile | null;
   authUser: AuthUserSummary | null;
   onSwitchTab: (tab: TabName) => void;
+  onOpenProfileTab: () => void;
 }
 
 export function Header({
@@ -17,6 +17,7 @@ export function Header({
   myProfile,
   authUser,
   onSwitchTab,
+  onOpenProfileTab,
 }: HeaderProps) {
   return (
     <>
@@ -98,8 +99,9 @@ export function Header({
             </nav>
 
             {/* Custom Pixel-Art Side-Profile Head Logo Icon (Profile + Sign-in + Certified Noticer) */}
-            <Link
-              href="/profile"
+            <button
+              type="button"
+              onClick={onOpenProfileTab}
               title={
                 authUser
                   ? `${myProfile?.handle || authUser.email || "Explorer"} — Synced`
@@ -107,12 +109,16 @@ export function Header({
                   ? `${myProfile.avatarEmoji} ${myProfile.handle} — Guest (Open Profile to Sign In)`
                   : "Open Profile / Sign In"
               }
-              className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full border-[1.5px] border-cobalt bg-white hover:bg-ice transition-colors flex items-center justify-center shrink-0 pixel-btn-sm"
+              className={`relative w-10 h-10 sm:w-11 sm:h-11 rounded-full border-[1.5px] border-cobalt transition-colors flex items-center justify-center shrink-0 pixel-btn-sm ${
+                activeTab === "profile"
+                  ? "bg-cobalt"
+                  : "bg-white hover:bg-ice"
+              }`}
             >
               <svg
                 viewBox="0 0 24 24"
                 className="w-7 h-7 sm:w-8 sm:h-8"
-                fill="#0000FF"
+                fill={activeTab === "profile" ? "#FFFFFF" : "#0000FF"}
                 shapeRendering="crispEdges"
                 aria-label="27 Newton Pixel Head Logo"
               >
@@ -137,7 +143,7 @@ export function Header({
                 <rect x="11" y="7.5" width="1.5" height="2.5" />
                 <rect x="14" y="14" width="1.5" height="2" />
               </svg>
-            </Link>
+            </button>
           </div>
         </div>
       </header>

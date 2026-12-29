@@ -234,6 +234,20 @@ function ProfilePageContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
+      {/* TOP TICKER MARQUEE */}
+      <div className="bg-cobalt text-white border-b border-cobalt overflow-hidden py-1.5 text-[11px] font-mono tracking-wider select-none">
+        <div className="marquee-track">
+          <span className="mx-6">● 27 NEWTON PHOTO JOURNAL</span>
+          <span className="mx-6">★ TOUCH GRASS +10 XP</span>
+          <span className="mx-6">● NOTICE THE WEIRD &amp; WONDERFUL</span>
+          <span className="mx-6">★ PUT ANY PHOTO ON A TEE</span>
+          <span className="mx-6">● 27 NEWTON PHOTO JOURNAL</span>
+          <span className="mx-6">★ TOUCH GRASS +10 XP</span>
+          <span className="mx-6">● NOTICE THE WEIRD &amp; WONDERFUL</span>
+          <span className="mx-6">★ PUT ANY PHOTO ON A TEE</span>
+        </div>
+      </div>
+
       {/* Top Bar */}
       <header className="sticky top-0 z-40 border-b-[1.5px] border-cobalt bg-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">

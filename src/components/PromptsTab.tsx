@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { computeExplorerBadges, computeFieldLogStreak } from "@/lib/streak";
-import type { MerchRequest, PromptItem, PromptVibe, UploadItem } from "@/types/journal";
+import type { PromptItem, PromptVibe, UploadItem } from "@/types/journal";
 
 interface PromptsTabProps {
   prompts: PromptItem[];
   uploads: UploadItem[];
-  merchRequests: MerchRequest[];
   xp: number;
   onOpenUploadModal: (promptId: string) => void;
   onShufflePrompt: () => void;
@@ -18,7 +16,6 @@ interface PromptsTabProps {
 export function PromptsTab({
   prompts,
   uploads,
-  merchRequests,
   xp,
   onOpenUploadModal,
   onShufflePrompt,
@@ -47,12 +44,6 @@ export function PromptsTab({
 
   const featuredPrompt = prompts.find((p) => p.isFeatured) || prompts[0];
   const potdCount = uploads.filter((u) => u.promptId === featuredPrompt.id).length;
-
-  const myUploads = uploads.filter((u) => u.mine);
-  const { streakDays, last14Days } = computeFieldLogStreak(uploads);
-
-  const badges = computeExplorerBadges(myUploads, merchRequests);
-  const unlockedCount = badges.filter((b) => b.unlocked).length;
   const filteredPrompts =
     vibeFilter === "ALL" ? prompts : prompts.filter((p) => p.vibe === vibeFilter);
 
@@ -139,59 +130,6 @@ export function PromptsTab({
               + LOG THIS FIND
             </button>
           </div>
-        </div>
-      </div>
-
-      {/* Field Log Streak & Explorer Badges */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        <div className="md:col-span-6 pixel-box p-5 bg-white flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-display text-xl text-cobalt">Field Log Streak</h3>
-            <span className="bg-ice border border-cobalt rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold">
-              {streakDays} DAY STREAK
-            </span>
-          </div>
-          <div className="grid grid-cols-7 gap-2 mb-3">
-            {last14Days.map((day) => (
-              <div
-                key={day.dateKey}
-                title={`${day.label}${day.isToday ? " (Today)" : ""}${day.filled ? " • Logged" : ""}`}
-                className={`h-7 rounded-lg border-[1.5px] border-cobalt ${
-                  day.filled ? "bg-cobalt" : day.isToday ? "bg-ice" : "bg-white"
-                }`}
-              />
-            ))}
-          </div>
-          <p className="text-[11px] font-mono text-cobalt/75">
-            Filled cobalt squares mark days you logged a photo.
-          </p>
-        </div>
-
-        <div className="md:col-span-6 pixel-box p-5 bg-ice flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-display text-xl text-cobalt">Explorer Badges</h3>
-            <span className="bg-white border border-cobalt rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold">
-              {unlockedCount} / {badges.length} UNLOCKED
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {badges.map((b) => (
-              <span
-                key={b.label}
-                className={`px-3 py-1.5 rounded-full border border-cobalt font-mono text-[10px] font-bold ${
-                  b.unlocked
-                    ? "bg-cobalt text-white"
-                    : "bg-white text-cobalt/45 border-dashed"
-                }`}
-              >
-                {b.unlocked ? "★ " : "○ "}
-                {b.label}
-              </span>
-            ))}
-          </div>
-          <p className="text-[11px] font-mono text-cobalt/75 mt-3">
-            Unlock stamps by uploading, watching clouds, or requesting a tee.
-          </p>
         </div>
       </div>
 

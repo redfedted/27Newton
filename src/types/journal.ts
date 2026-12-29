@@ -1,4 +1,4 @@
-export type TabName = "prompts" | "uploads" | "merch";
+export type TabName = "prompts" | "uploads" | "merch" | "profile";
 export type PromptVibe = "EASY" | "CHILL" | "RARE";
 export type PromptCadence = "daily" | "weekly";
 export type TimeOfDay = "Morning" | "Golden Hour" | "Night";
