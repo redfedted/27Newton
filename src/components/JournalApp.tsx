@@ -1,9 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Header } from "@/components/Header";
 import { MerchTab } from "@/components/MerchTab";
-import { ProfileModal } from "@/components/ProfileModal";
 import { PromptsTab } from "@/components/PromptsTab";
 import { UploadModal } from "@/components/UploadModal";
 import { UploadsTab } from "@/components/UploadsTab";
@@ -14,16 +14,21 @@ import {
 } from "@/lib/constants";
 import { downloadStoryCardPng } from "@/lib/image-utils";
 import {
+  claimAnonymousProgress,
   fetchJournalData,
   getExplorerId,
+  getSupabaseClient,
   persistDropVoteToggle,
   persistLikeToggle,
   persistMerchRequest,
   persistUpload,
+  setActiveAuthUserId,
+  syncXpToProfile,
+  toAuthUserSummary,
   uploadPhotoToStorage,
-  upsertExplorerProfile,
 } from "@/lib/supabase";
 import type {
+  AuthUserSummary,
   ExplorerProfile,
   MerchRequest,
   PromptItem,
@@ -44,12 +49,14 @@ interface ConfettiPiece {
 }
 
 export function JournalApp() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabName>("prompts");
   const [prompts, setPrompts] = useState<PromptItem[]>(PROMPTS);
   const [uploads, setUploads] = useState<UploadItem[]>(INITIAL_UPLOADS);
   const [merchRequests, setMerchRequests] = useState<MerchRequest[]>(INITIAL_MERCH_REQUESTS);
   const [profilesById, setProfilesById] = useState<Record<string, ExplorerProfile>>({});
   const [myProfile, setMyProfile] = useState<ExplorerProfile | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const [xp, setXp] = useState<number>(40);
 
   const [uploadFilter, setUploadFilter] = useState<string>("all");
@@ -59,11 +66,6 @@ export function JournalApp() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalPromptId, setModalPromptId] = useState("p01");
 
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [profileModalMode, setProfileModalMode] = useState<"edit" | "view">("edit");
-  const [viewedProfile, setViewedProfile] = useState<ExplorerProfile | null>(null);
-  const [pendingUploadPromptId, setPendingUploadPromptId] = useState<string | null>(null);
-
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -72,7 +74,13 @@ export function JournalApp() {
 
   useEffect(() => {
     let mounted = true;
-    fetchJournalData().then((data) => {
+    const supabase = getSupabaseClient();
+
+    async function loadForUser(userId: string | null) {
+      if (userId) {
+        await claimAnonymousProgress(userId);
+      }
+      const data = await fetchJournalData(userId);
       if (!mounted) return;
       setPrompts(data.prompts);
       setUploads(data.uploads);
@@ -83,9 +91,51 @@ export function JournalApp() {
       if (data.uploads.length > 0) {
         setSelectedMerchPhotoId(data.uploads[0].id);
       }
+
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const uploadPrompt = params.get("upload");
+        if (uploadPrompt && data.myProfile) {
+          setModalPromptId(uploadPrompt);
+          setIsModalOpen(true);
+          router.replace("/");
+        }
+      }
+    }
+
+    if (!supabase) {
+      loadForUser(null);
+      return () => {
+        mounted = false;
+      };
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!mounted) return;
+      const user = session?.user ?? null;
+      setAuthUser(toAuthUserSummary(user));
+      setActiveAuthUserId(user?.id ?? null);
+      loadForUser(user?.id ?? null);
     });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      const user = session?.user ?? null;
+      setAuthUser(toAuthUserSummary(user));
+      setActiveAuthUserId(user?.id ?? null);
+
+      if (event === "SIGNED_IN" && user?.id) {
+        loadForUser(user.id);
+      } else if (event === "SIGNED_OUT") {
+        loadForUser(null);
+      }
+    });
+
     return () => {
       mounted = false;
+      subscription.unsubscribe();
     };
   }, []);
 
@@ -139,89 +189,16 @@ export function JournalApp() {
 
   function openUploadModal(promptId: string) {
     if (!myProfile) {
-      setPendingUploadPromptId(promptId);
-      setViewedProfile(null);
-      setProfileModalMode("edit");
-      setIsProfileModalOpen(true);
-      showToast("Pick an emoji & handle first so others know who spotted it!");
+      router.push(`/profile?edit=1&prompt=${encodeURIComponent(promptId)}`);
       return;
     }
     setModalPromptId(promptId);
     setIsModalOpen(true);
   }
 
-  function handleOpenOwnProfile() {
-    setPendingUploadPromptId(null);
-    if (myProfile) {
-      setViewedProfile(myProfile);
-      setProfileModalMode("view");
-    } else {
-      setViewedProfile(null);
-      setProfileModalMode("edit");
-    }
-    setIsProfileModalOpen(true);
-    showToast(`Certified Noticer! Grass touched: ${xp} XP`);
-  }
-
   function handleOpenExplorerProfile(upload: UploadItem) {
-    setPendingUploadPromptId(null);
-    const existing = upload.explorerId ? profilesById[upload.explorerId] : undefined;
-    const fallbackProfile: ExplorerProfile = existing || {
-      explorerId: upload.explorerId || upload.author,
-      handle: upload.author,
-      displayName: upload.author.replace(/^@/, ""),
-      avatarEmoji: upload.authorAvatar || "🌿",
-      bio: "",
-    };
-    setViewedProfile(fallbackProfile);
-    setProfileModalMode("view");
-    setIsProfileModalOpen(true);
-  }
-
-  async function handleSaveProfile(input: {
-    handle: string;
-    displayName: string;
-    avatarEmoji: string;
-    bio: string;
-  }): Promise<{ ok: boolean; error?: string }> {
-    const res = await upsertExplorerProfile(input);
-    if (!res.ok || !res.profile) {
-      return { ok: false, error: res.error || "Could not save profile." };
-    }
-
-    const savedProfile = res.profile;
-    setMyProfile(savedProfile);
-    setProfilesById((prev) => ({
-      ...prev,
-      [savedProfile.explorerId]: savedProfile,
-    }));
-
-    setUploads((prev) => {
-      const updated = prev.map((u) =>
-        u.mine
-          ? {
-              ...u,
-              author: savedProfile.handle,
-              authorAvatar: savedProfile.avatarEmoji,
-              explorerId: savedProfile.explorerId,
-            }
-          : u
-      );
-      saveLocalSnapshot(updated, merchRequests, xp);
-      return updated;
-    });
-
-    setIsProfileModalOpen(false);
-    showToast(`Profile saved as ${savedProfile.avatarEmoji} ${savedProfile.handle}`);
-
-    if (pendingUploadPromptId) {
-      const nextPrompt = pendingUploadPromptId;
-      setPendingUploadPromptId(null);
-      setModalPromptId(nextPrompt);
-      setIsModalOpen(true);
-    }
-
-    return { ok: true };
+    const target = upload.explorerId || upload.author;
+    router.push(`/profile?explorer=${encodeURIComponent(target)}`);
   }
 
   function handleShufflePrompt() {
@@ -305,6 +282,7 @@ export function JournalApp() {
     setMerchRequests(nextMerch);
     setXp(nextXp);
     saveLocalSnapshot(nextUploads, nextMerch, nextXp);
+    await syncXpToProfile(nextXp);
 
     setIsModalOpen(false);
     triggerCaptureCelebration();
@@ -409,8 +387,8 @@ export function JournalApp() {
         activeTab={activeTab}
         uploadCount={uploads.length}
         myProfile={myProfile}
+        authUser={authUser}
         onSwitchTab={switchTab}
-        onOpenProfileModal={handleOpenOwnProfile}
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
@@ -478,21 +456,6 @@ export function JournalApp() {
         prompts={prompts}
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleUploadSubmit}
-      />
-
-      <ProfileModal
-        isOpen={isProfileModalOpen}
-        mode={profileModalMode}
-        viewedProfile={viewedProfile}
-        myProfile={myProfile}
-        xp={xp}
-        uploads={uploads}
-        onClose={() => {
-          setIsProfileModalOpen(false);
-          setPendingUploadPromptId(null);
-        }}
-        onSwitchToEdit={() => setProfileModalMode("edit")}
-        onSaveProfile={handleSaveProfile}
       />
 
       {/* Toast Notification */}

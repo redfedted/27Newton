@@ -69,12 +69,77 @@ CREATE TABLE IF NOT EXISTS public.merch_requests (
 -- 6. Explorer Profiles (Emoji avatar + handle)
 CREATE TABLE IF NOT EXISTS public.profiles (
   explorer_id TEXT PRIMARY KEY,
+  auth_user_id UUID UNIQUE,
   handle TEXT UNIQUE NOT NULL,
   display_name TEXT NOT NULL,
   avatar_emoji TEXT NOT NULL DEFAULT '🌿',
   bio TEXT NOT NULL DEFAULT '',
+  xp INTEGER NOT NULL DEFAULT 40,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Upgrade existing profiles table if created earlier
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS auth_user_id UUID UNIQUE,
+  ADD COLUMN IF NOT EXISTS xp INTEGER NOT NULL DEFAULT 40;
+
+-- Migrate anonymous local explorer progress to an authenticated user
+CREATE OR REPLACE FUNCTION public.claim_explorer_progress(old_explorer_id TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  new_id TEXT := auth.uid()::text;
+  old_xp INTEGER := 40;
+  has_new_profile BOOLEAN := false;
+BEGIN
+  IF new_id IS NULL OR old_explorer_id IS NULL OR old_explorer_id = '' OR old_explorer_id = new_id THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.uploads
+    SET explorer_id = new_id
+    WHERE explorer_id = old_explorer_id;
+
+  UPDATE public.merch_requests
+    SET explorer_id = new_id
+    WHERE explorer_id = old_explorer_id;
+
+  INSERT INTO public.likes (upload_id, explorer_id)
+    SELECT upload_id, new_id
+    FROM public.likes
+    WHERE explorer_id = old_explorer_id
+    ON CONFLICT (upload_id, explorer_id) DO NOTHING;
+  DELETE FROM public.likes WHERE explorer_id = old_explorer_id;
+
+  INSERT INTO public.drop_votes (upload_id, explorer_id)
+    SELECT upload_id, new_id
+    FROM public.drop_votes
+    WHERE explorer_id = old_explorer_id
+    ON CONFLICT (upload_id, explorer_id) DO NOTHING;
+  DELETE FROM public.drop_votes WHERE explorer_id = old_explorer_id;
+
+  SELECT EXISTS(SELECT 1 FROM public.profiles WHERE explorer_id = new_id) INTO has_new_profile;
+
+  IF NOT has_new_profile THEN
+    UPDATE public.profiles
+      SET explorer_id = new_id,
+          auth_user_id = auth.uid()
+      WHERE explorer_id = old_explorer_id;
+  ELSE
+    SELECT COALESCE(xp, 40) INTO old_xp FROM public.profiles WHERE explorer_id = old_explorer_id;
+    UPDATE public.profiles
+      SET xp = GREATEST(xp, old_xp),
+          auth_user_id = COALESCE(auth_user_id, auth.uid())
+      WHERE explorer_id = new_id;
+    DELETE FROM public.profiles WHERE explorer_id = old_explorer_id;
+  END IF;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.claim_explorer_progress(TEXT) TO authenticated;
 
 -- Enable Row Level Security (public read/write for anonymous field explorers; tighten with Supabase Auth if desired)
 ALTER TABLE public.prompts ENABLE ROW LEVEL SECURITY;

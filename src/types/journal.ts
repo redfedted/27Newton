@@ -44,7 +44,15 @@ export interface ExplorerProfile {
   displayName: string;
   avatarEmoji: string;
   bio: string;
+  xp?: number;
   createdAt?: string;
+}
+
+export interface AuthUserSummary {
+  id: string;
+  email: string | null;
+  displayName?: string;
+  provider: string;
 }
 
 export interface MerchRequest {

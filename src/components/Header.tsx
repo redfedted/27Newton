@@ -1,21 +1,22 @@
 "use client";
 
-import type { ExplorerProfile, TabName } from "@/types/journal";
+import Link from "next/link";
+import type { AuthUserSummary, ExplorerProfile, TabName } from "@/types/journal";
 
 interface HeaderProps {
   activeTab: TabName;
   uploadCount: number;
   myProfile: ExplorerProfile | null;
+  authUser: AuthUserSummary | null;
   onSwitchTab: (tab: TabName) => void;
-  onOpenProfileModal: () => void;
 }
 
 export function Header({
   activeTab,
   uploadCount,
   myProfile,
+  authUser,
   onSwitchTab,
-  onOpenProfileModal,
 }: HeaderProps) {
   return (
     <>
@@ -96,16 +97,17 @@ export function Header({
               </button>
             </nav>
 
-            {/* Custom Pixel-Art Side-Profile Head Logo Icon (Profile + Certified Noticer) */}
-            <button
-              type="button"
-              onClick={onOpenProfileModal}
+            {/* Custom Pixel-Art Side-Profile Head Logo Icon (Profile + Sign-in + Certified Noticer) */}
+            <Link
+              href="/profile"
               title={
-                myProfile
-                  ? `${myProfile.avatarEmoji} ${myProfile.handle} — Certified Noticer`
-                  : "Certified Noticer — Open Profile"
+                authUser
+                  ? `${myProfile?.handle || authUser.email || "Explorer"} — Synced`
+                  : myProfile
+                  ? `${myProfile.avatarEmoji} ${myProfile.handle} — Guest (Open Profile to Sign In)`
+                  : "Open Profile / Sign In"
               }
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-[1.5px] border-cobalt bg-white hover:bg-ice transition-colors flex items-center justify-center shrink-0 pixel-btn-sm"
+              className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full border-[1.5px] border-cobalt bg-white hover:bg-ice transition-colors flex items-center justify-center shrink-0 pixel-btn-sm"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -135,7 +137,7 @@ export function Header({
                 <rect x="11" y="7.5" width="1.5" height="2.5" />
                 <rect x="14" y="14" width="1.5" height="2" />
               </svg>
-            </button>
+            </Link>
           </div>
         </div>
       </header>

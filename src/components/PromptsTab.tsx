@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { computeFieldLogStreak } from "@/lib/streak";
-import type { MerchRequest, PromptItem, UploadItem } from "@/types/journal";
+import { computeExplorerBadges, computeFieldLogStreak } from "@/lib/streak";
+import type { MerchRequest, PromptItem, PromptVibe, UploadItem } from "@/types/journal";
 
 interface PromptsTabProps {
   prompts: PromptItem[];
@@ -26,6 +26,7 @@ export function PromptsTab({
   onFilterByPrompt,
 }: PromptsTabProps) {
   const [countdown, setCountdown] = useState("14:22:09 LEFT");
+  const [vibeFilter, setVibeFilter] = useState<"ALL" | PromptVibe>("ALL");
 
   useEffect(() => {
     function updateTimer() {
@@ -47,19 +48,13 @@ export function PromptsTab({
   const featuredPrompt = prompts.find((p) => p.isFeatured) || prompts[0];
   const potdCount = uploads.filter((u) => u.promptId === featuredPrompt.id).length;
 
-  const myCount = uploads.filter((u) => u.mine).length;
+  const myUploads = uploads.filter((u) => u.mine);
   const { streakDays, last14Days } = computeFieldLogStreak(uploads);
 
-  const badges = [
-    { label: "FIRST LOG", unlocked: myCount >= 1 },
-    {
-      label: "CLOUD WATCHER",
-      unlocked: uploads.some((u) => u.promptId === "p06" && u.mine),
-    },
-    { label: "TEE REQUESTED", unlocked: merchRequests.length >= 1 },
-    { label: "FIELD REGULAR", unlocked: myCount >= 3 },
-  ];
+  const badges = computeExplorerBadges(myUploads, merchRequests);
   const unlockedCount = badges.filter((b) => b.unlocked).length;
+  const filteredPrompts =
+    vibeFilter === "ALL" ? prompts : prompts.filter((p) => p.vibe === vibeFilter);
 
   return (
     <section className="tab-panel space-y-8 sm:space-y-10">
@@ -209,17 +204,46 @@ export function PromptsTab({
           </p>
         </div>
         <div className="flex items-center gap-2 text-[10px] font-mono font-bold">
-          <span className="bg-white border border-cobalt rounded-full px-2.5 py-1">EASY</span>
-          <span className="bg-ice border border-cobalt rounded-full px-2.5 py-1">CHILL</span>
-          <span className="bg-cobalt text-white border border-cobalt rounded-full px-2.5 py-1">
-            RARE
-          </span>
+          {(["ALL", "EASY", "CHILL", "RARE"] as const).map((vibe) => {
+            const active = vibeFilter === vibe;
+            return (
+              <button
+                key={vibe}
+                type="button"
+                onClick={() =>
+                  setVibeFilter((prev) => (prev === vibe && vibe !== "ALL" ? "ALL" : vibe))
+                }
+                aria-pressed={active}
+                className={`border border-cobalt rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                  active
+                    ? "bg-cobalt text-white"
+                    : "bg-white text-cobalt hover:bg-ice"
+                }`}
+              >
+                {vibe}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Prompts Grid */}
+      {filteredPrompts.length === 0 ? (
+        <div className="pixel-box p-8 bg-white text-center space-y-3">
+          <p className="font-mono text-xs text-cobalt/80">
+            No {vibeFilter} prompts right now.
+          </p>
+          <button
+            type="button"
+            onClick={() => setVibeFilter("ALL")}
+            className="pixel-btn-sm bg-cobalt text-white font-mono text-xs font-bold px-4 py-2 hover:bg-white hover:text-cobalt"
+          >
+            SHOW ALL PROMPTS
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {prompts.map((p) => {
+        {filteredPrompts.map((p) => {
           const count = uploads.filter((u) => u.promptId === p.id).length;
           const badgeClass =
             p.vibe === "EASY"
@@ -274,6 +298,7 @@ export function PromptsTab({
           );
         })}
       </div>
+      )}
     </section>
   );
 }

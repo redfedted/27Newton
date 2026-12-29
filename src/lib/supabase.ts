@@ -1,10 +1,11 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import {
   INITIAL_MERCH_REQUESTS,
   INITIAL_UPLOADS,
   PROMPTS,
 } from "@/lib/constants";
 import type {
+  AuthUserSummary,
   ExplorerProfile,
   MerchRequest,
   PromptItem,
@@ -27,16 +28,50 @@ export const isSupabaseConfigured = Boolean(
 );
 
 let client: SupabaseClient | null = null;
+let activeAuthUserId: string | null = null;
 
 export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured || !supabaseUrl || !supabaseAnonKey) return null;
   if (!client) {
-    client = createClient(supabaseUrl, supabaseAnonKey);
+    client = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    });
   }
   return client;
 }
 
+export function setActiveAuthUserId(userId: string | null): void {
+  activeAuthUserId = userId;
+}
+
+export function toAuthUserSummary(user: User | null): AuthUserSummary | null {
+  if (!user) return null;
+  const provider =
+    (user.app_metadata?.provider as string | undefined) ||
+    user.identities?.[0]?.provider ||
+    "email";
+  const metaName =
+    (user.user_metadata?.full_name as string | undefined) ||
+    (user.user_metadata?.name as string | undefined);
+  return {
+    id: user.id,
+    email: user.email ?? null,
+    displayName: metaName,
+    provider,
+  };
+}
+
+export function getAnonymousExplorerId(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("27n_explorer_id");
+}
+
 export function getExplorerId(): string {
+  if (activeAuthUserId) return activeAuthUserId;
   if (typeof window === "undefined") return "explorer-ssr";
   const key = "27n_explorer_id";
   let id = localStorage.getItem(key);
@@ -45,6 +80,84 @@ export function getExplorerId(): string {
     localStorage.setItem(key, id);
   }
   return id;
+}
+
+export async function signInWithGoogle(): Promise<{ ok: boolean; error?: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: false, error: "Supabase is not configured." };
+  const redirectTo = typeof window !== "undefined" ? window.location.origin : undefined;
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo },
+  });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function signInWithEmailPassword(
+  email: string,
+  password: string
+): Promise<{ ok: boolean; error?: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: false, error: "Supabase is not configured." };
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function signUpWithEmailPassword(
+  email: string,
+  password: string
+): Promise<{ ok: boolean; needsConfirmation?: boolean; error?: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: false, error: "Supabase is not configured." };
+  const emailRedirectTo = typeof window !== "undefined" ? window.location.origin : undefined;
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo },
+  });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, needsConfirmation: !data.session };
+}
+
+export async function sendMagicLink(email: string): Promise<{ ok: boolean; error?: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: false, error: "Supabase is not configured." };
+  const emailRedirectTo = typeof window !== "undefined" ? window.location.origin : undefined;
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo },
+  });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function signOutUser(): Promise<void> {
+  const supabase = getSupabaseClient();
+  activeAuthUserId = null;
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(PROFILE_STORAGE_KEY);
+    localStorage.removeItem("27n_xp");
+  }
+  if (supabase) {
+    await supabase.auth.signOut();
+  }
+}
+
+export async function claimAnonymousProgress(userId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  const anonId = getAnonymousExplorerId();
+  if (!anonId || anonId === userId) return;
+
+  const { error } = await supabase.rpc("claim_explorer_progress", {
+    old_explorer_id: anonId,
+  });
+
+  if (!error && typeof window !== "undefined") {
+    localStorage.removeItem("27n_explorer_id");
+  }
 }
 
 function formatRelativeTime(isoDate?: string): string {
@@ -89,7 +202,7 @@ export function saveLocalProfile(profile: ExplorerProfile): void {
   }
 }
 
-export async function fetchJournalData(): Promise<{
+export async function fetchJournalData(overrideAuthUserId?: string | null): Promise<{
   prompts: PromptItem[];
   uploads: UploadItem[];
   merchRequests: MerchRequest[];
@@ -99,8 +212,13 @@ export async function fetchJournalData(): Promise<{
   usingSupabase: boolean;
 }> {
   const supabase = getSupabaseClient();
+  if (overrideAuthUserId !== undefined) {
+    setActiveAuthUserId(overrideAuthUserId);
+  }
   const explorerId = getExplorerId();
   const localProfile = loadLocalProfile();
+  const matchingLocalProfile =
+    localProfile && localProfile.explorerId === explorerId ? localProfile : null;
 
   if (!supabase) {
     try {
@@ -152,12 +270,13 @@ export async function fetchJournalData(): Promise<{
           displayName: row.display_name,
           avatarEmoji: row.avatar_emoji || "🌿",
           bio: row.bio || "",
+          xp: typeof row.xp === "number" ? row.xp : undefined,
           createdAt: row.created_at,
         };
       }
     }
 
-    const myProfile = profilesById[explorerId] ?? localProfile ?? null;
+    const myProfile = profilesById[explorerId] ?? matchingLocalProfile ?? null;
     if (myProfile) {
       profilesById[explorerId] = myProfile;
       saveLocalProfile(myProfile);
@@ -239,7 +358,9 @@ export async function fetchJournalData(): Promise<{
 
     const myUploadsCount = uploads.filter((u) => u.mine).length;
     const savedXp = localStorage.getItem("27n_xp");
-    const xp = Math.max(savedXp ? parseInt(savedXp, 10) : 40, myUploadsCount * 10);
+    const localXp = savedXp ? parseInt(savedXp, 10) : 0;
+    const profileXp = typeof myProfile?.xp === "number" ? myProfile.xp : 0;
+    const xp = Math.max(40, localXp, profileXp, myUploadsCount * 10);
 
     return { prompts, uploads, merchRequests, profilesById, myProfile, xp, usingSupabase: true };
   } catch {
@@ -260,6 +381,7 @@ export async function upsertExplorerProfile(input: {
   displayName: string;
   avatarEmoji: string;
   bio: string;
+  xp?: number;
 }): Promise<{ ok: boolean; profile?: ExplorerProfile; error?: string }> {
   const explorerId = getExplorerId();
   const normalizedHandle = normalizeHandle(input.handle);
@@ -274,6 +396,7 @@ export async function upsertExplorerProfile(input: {
     displayName,
     avatarEmoji: input.avatarEmoji || "🌿",
     bio: input.bio.trim(),
+    xp: input.xp,
     createdAt: new Date().toISOString(),
   };
 
@@ -283,16 +406,38 @@ export async function upsertExplorerProfile(input: {
     return { ok: true, profile };
   }
 
-  const { error } = await supabase.from("profiles").upsert(
-    {
-      explorer_id: explorerId,
-      handle: profile.handle,
-      display_name: profile.displayName,
-      avatar_emoji: profile.avatarEmoji,
-      bio: profile.bio,
-    },
-    { onConflict: "explorer_id" }
-  );
+  const payload: Record<string, unknown> = {
+    explorer_id: explorerId,
+    handle: profile.handle,
+    display_name: profile.displayName,
+    avatar_emoji: profile.avatarEmoji,
+    bio: profile.bio,
+  };
+  if (typeof input.xp === "number") {
+    payload.xp = input.xp;
+  }
+  if (activeAuthUserId) {
+    payload.auth_user_id = activeAuthUserId;
+  }
+
+  let { error } = await supabase
+    .from("profiles")
+    .upsert(payload, { onConflict: "explorer_id" });
+
+  // Graceful fallback if the database hasn't added auth_user_id / xp columns yet
+  if (error && (error.message.includes("auth_user_id") || error.message.includes("xp"))) {
+    const retry = await supabase.from("profiles").upsert(
+      {
+        explorer_id: explorerId,
+        handle: profile.handle,
+        display_name: profile.displayName,
+        avatar_emoji: profile.avatarEmoji,
+        bio: profile.bio,
+      },
+      { onConflict: "explorer_id" }
+    );
+    error = retry.error;
+  }
 
   if (error) {
     if (error.code === "23505") {
@@ -422,4 +567,11 @@ export async function persistMerchRequest(
     explorer_id: explorerId,
     status: req.status,
   });
+}
+
+export async function syncXpToProfile(xp: number): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  const explorerId = getExplorerId();
+  await supabase.from("profiles").update({ xp }).eq("explorer_id", explorerId);
 }
