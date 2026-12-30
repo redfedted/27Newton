@@ -3,11 +3,12 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { PRESET_PHOTOS } from "@/lib/constants";
 import { compressImageToWebP } from "@/lib/image-utils";
-import type { PromptItem, TimeOfDay, WeatherMood } from "@/types/journal";
+import type { PromptItem, TimeOfDay, UploadItem, WeatherMood } from "@/types/journal";
 
 interface UploadModalProps {
   isOpen: boolean;
   initialPromptId: string;
+  editingUpload?: UploadItem | null;
   prompts: PromptItem[];
   onClose: () => void;
   onSubmit: (payload: {
@@ -25,6 +26,7 @@ interface UploadModalProps {
 export function UploadModal({
   isOpen,
   initialPromptId,
+  editingUpload = null,
   prompts,
   onClose,
   onSubmit,
@@ -42,16 +44,27 @@ export function UploadModal({
 
   useEffect(() => {
     if (isOpen) {
-      setPromptId(initialPromptId || prompts[0]?.id || "p01");
-      setPreviewUrl(PRESET_PHOTOS[0].url);
-      setImageBlob(null);
-      setCaption("");
-      setLocation("");
-      setTimeTag("Golden Hour");
-      setWeatherTag("Cloudy");
-      setRequestMerch(false);
+      if (editingUpload) {
+        setPromptId(editingUpload.promptId || prompts[0]?.id || "p01");
+        setPreviewUrl(editingUpload.image || PRESET_PHOTOS[0].url);
+        setImageBlob(null);
+        setCaption(editingUpload.caption || "");
+        setLocation(editingUpload.location || "");
+        setTimeTag(editingUpload.timeTag || "Golden Hour");
+        setWeatherTag(editingUpload.weatherTag || "Cloudy");
+        setRequestMerch(false);
+      } else {
+        setPromptId(initialPromptId || prompts[0]?.id || "p01");
+        setPreviewUrl(PRESET_PHOTOS[0].url);
+        setImageBlob(null);
+        setCaption("");
+        setLocation("");
+        setTimeTag("Golden Hour");
+        setWeatherTag("Cloudy");
+        setRequestMerch(false);
+      }
     }
-  }, [isOpen, initialPromptId, prompts]);
+  }, [isOpen, initialPromptId, editingUpload, prompts]);
 
   if (!isOpen) return null;
 
@@ -102,11 +115,13 @@ export function UploadModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Log a Photo Find"
+      aria-label={editingUpload ? "Edit Photo Find" : "Log a Photo Find"}
     >
       <div className="pixel-box-lg w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-white relative">
         <div className="flex items-center justify-between border-b border-cobalt pb-3 mb-4">
-          <h2 className="font-display text-2xl text-cobalt">Log a Photo Find</h2>
+          <h2 className="font-display text-2xl text-cobalt">
+            {editingUpload ? "Edit Photo Find" : "Log a Photo Find"}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -249,20 +264,22 @@ export function UploadModal({
           </div>
 
           {/* Merch Checkbox */}
-          <label className="flex items-start gap-3 p-3 border-[1.5px] border-cobalt rounded-2xl bg-ice cursor-pointer">
-            <input
-              type="checkbox"
-              checked={requestMerch}
-              onChange={(e) => setRequestMerch(e.target.checked)}
-              className="pixel-check mt-0.5"
-            />
-            <span className="text-xs font-mono leading-snug">
-              <strong className="font-mono font-bold block">
-                ALSO REQUEST ON A 27 NEWTON TEE!
-              </strong>
-              We&apos;ll automatically add this find to your Merch Request queue.
-            </span>
-          </label>
+          {!editingUpload && (
+            <label className="flex items-start gap-3 p-3 border-[1.5px] border-cobalt rounded-2xl bg-ice cursor-pointer">
+              <input
+                type="checkbox"
+                checked={requestMerch}
+                onChange={(e) => setRequestMerch(e.target.checked)}
+                className="pixel-check mt-0.5"
+              />
+              <span className="text-xs font-mono leading-snug">
+                <strong className="font-mono font-bold block">
+                  ALSO REQUEST ON A 27 NEWTON TEE!
+                </strong>
+                We&apos;ll automatically add this find to your Merch Request queue.
+              </span>
+            </label>
+          )}
 
           <div className="flex gap-3 pt-2">
             <button
@@ -277,7 +294,11 @@ export function UploadModal({
               disabled={isSaving || isCompressing}
               className="pixel-btn flex-[2] bg-cobalt text-white font-mono text-xs font-bold py-3 hover:bg-white hover:text-cobalt disabled:opacity-50"
             >
-              {isSaving ? "SAVING..." : "★ SAVE TO JOURNAL"}
+              {isSaving
+                ? "SAVING..."
+                : editingUpload
+                  ? "★ SAVE CHANGES"
+                  : "★ SAVE TO JOURNAL"}
             </button>
           </div>
         </form>

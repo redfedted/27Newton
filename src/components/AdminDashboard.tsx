@@ -64,6 +64,7 @@ interface AdminStatsResponse {
   dailyTrend: DailyTrendPoint[];
   prompts: AdminPromptStat[];
   topUploads: TopUploadStat[];
+  uploads: TopUploadStat[];
   merchRequests: AdminMerchRow[];
 }
 
@@ -223,6 +224,22 @@ export function AdminDashboard() {
       return;
     }
     showToast(`Deleted ${prompt.code}`);
+    await fetchStats(savedPassword);
+  }
+
+  async function handleDeleteUpload(upload: TopUploadStat) {
+    if (!savedPassword) return;
+    if (!window.confirm(`Delete post "${upload.caption}" by ${upload.author}?`)) return;
+    const res = await fetch(`/api/admin/uploads?id=${encodeURIComponent(upload.id)}`, {
+      method: "DELETE",
+      headers: { "x-admin-password": savedPassword },
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      showToast(json.error || "Could not delete post");
+      return;
+    }
+    showToast("Deleted post from journal");
     await fetchStats(savedPassword);
   }
 
@@ -676,6 +693,59 @@ export function AdminDashboard() {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Community Posts Moderation */}
+        <div className="pixel-box-lg p-5 sm:p-6 bg-white">
+          <div className="flex items-center justify-between border-b border-cobalt pb-3 mb-4">
+            <h2 className="font-display text-2xl text-cobalt">
+              Community Posts ({data.uploads?.length ?? 0})
+            </h2>
+            <span className="font-mono text-[11px] text-cobalt/75">
+              Remove irrelevant or off-topic posts
+            </span>
+          </div>
+
+          {!data.uploads || data.uploads.length === 0 ? (
+            <p className="font-mono text-xs text-cobalt/75">No community posts yet.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {data.uploads.map((u) => (
+                <div
+                  key={u.id}
+                  className="pixel-box p-3 bg-white flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={u.image}
+                      alt={u.caption}
+                      className="w-16 h-16 rounded-xl border-[1.5px] border-cobalt object-cover shrink-0 bg-ice"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-display text-base text-cobalt leading-snug line-clamp-2">
+                        {u.caption}
+                      </div>
+                      <div className="font-mono text-[11px] text-cobalt/75 truncate mt-0.5">
+                        {u.author} • {u.location || "Outdoors"}
+                      </div>
+                      <div className="font-mono text-[10px] text-cobalt/70 mt-1">
+                        ★ {u.likes} • ▲ {u.dropVotes}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex justify-end border-t border-cobalt/30 border-dashed pt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteUpload(u)}
+                      className="pixel-btn-sm bg-white text-cobalt font-mono text-[10px] font-bold px-3 py-1 hover:bg-cobalt hover:text-white"
+                    >
+                      DELETE POST
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Merch Requests Queue */}

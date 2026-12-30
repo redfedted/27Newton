@@ -48,6 +48,8 @@ interface ProfileTabProps {
   onSignOut: () => Promise<void>;
   onBackToOwnProfile: () => void;
   onOpenPrompts: () => void;
+  onEditUpload: (upload: UploadItem) => void;
+  onDeleteUpload: (upload: UploadItem) => void;
 }
 
 export function ProfileTab({
@@ -63,6 +65,8 @@ export function ProfileTab({
   onSignOut,
   onBackToOwnProfile,
   onOpenPrompts,
+  onEditUpload,
+  onDeleteUpload,
 }: ProfileTabProps) {
   const [isEditing, setIsEditing] = useState(
     initialEditMode || (!viewedExplorerTarget && !myProfile)
@@ -468,7 +472,7 @@ export function ProfileTab({
             {explorerUploads.map((item) => (
               <div
                 key={item.id}
-                className="aspect-square rounded-xl border-[1.5px] border-cobalt overflow-hidden bg-ice"
+                className="relative aspect-square rounded-xl border-[1.5px] border-cobalt overflow-hidden bg-ice group"
                 title={item.caption}
               >
                 <img
@@ -476,6 +480,24 @@ export function ProfileTab({
                   alt={item.caption}
                   className="w-full h-full object-cover"
                 />
+                {isOwnProfile && item.mine && (
+                  <div className="absolute bottom-1.5 right-1.5 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onEditUpload(item)}
+                      className="pixel-btn-sm bg-white/95 text-cobalt font-mono text-[9px] font-bold px-2 py-0.5 hover:bg-cobalt hover:text-white"
+                    >
+                      EDIT
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteUpload(item)}
+                      className="pixel-btn-sm bg-white/95 text-cobalt font-mono text-[9px] font-bold px-2 py-0.5 hover:bg-cobalt hover:text-white"
+                    >
+                      DEL
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

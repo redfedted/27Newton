@@ -16,6 +16,7 @@ import {
 import { downloadStoryCardPng } from "@/lib/image-utils";
 import {
   claimAnonymousProgress,
+  deleteUpload,
   fetchJournalData,
   getExplorerId,
   getSupabaseClient,
@@ -27,6 +28,7 @@ import {
   signOutUser,
   syncXpToProfile,
   toAuthUserSummary,
+  updateUpload,
   uploadPhotoToStorage,
   upsertExplorerProfile,
 } from "@/lib/supabase";
@@ -68,6 +70,9 @@ export function JournalApp() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalPromptId, setModalPromptId] = useState("p01");
+  const [editingUpload, setEditingUpload] = useState<UploadItem | null>(null);
+  const [deletingUpload, setDeletingUpload] = useState<UploadItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [viewedExplorerTarget, setViewedExplorerTarget] = useState<string | null>(null);
   const [profileInitialEdit, setProfileInitialEdit] = useState(false);
   const [pendingUploadPromptId, setPendingUploadPromptId] = useState<string | null>(null);
@@ -202,8 +207,45 @@ export function JournalApp() {
       showToast("Pick an emoji & handle first so others know who spotted it!");
       return;
     }
+    setEditingUpload(null);
     setModalPromptId(promptId);
     setIsModalOpen(true);
+  }
+
+  function handleStartEditUpload(upload: UploadItem) {
+    if (!upload.mine) return;
+    setEditingUpload(upload);
+    setModalPromptId(upload.promptId);
+    setIsModalOpen(true);
+  }
+
+  function handleRequestDeleteUpload(upload: UploadItem) {
+    if (!upload.mine) return;
+    setDeletingUpload(upload);
+  }
+
+  async function handleConfirmDeleteUpload() {
+    if (!deletingUpload || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      const target = deletingUpload;
+      const nextUploads = uploads.filter((u) => u.id !== target.id);
+      setUploads(nextUploads);
+      if (selectedMerchPhotoId === target.id) {
+        setSelectedMerchPhotoId(nextUploads[0]?.id ?? "");
+      }
+      saveLocalSnapshot(nextUploads, merchRequests, xp);
+
+      const res = await deleteUpload(target.id, target.image);
+      setDeletingUpload(null);
+      if (!res.ok) {
+        showToast(`Removed locally only: ${res.error}`);
+      } else {
+        showToast("Post deleted from your journal.");
+      }
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   function handleOpenOwnProfile() {
@@ -302,6 +344,43 @@ export function JournalApp() {
     imageDataUrl: string;
     imageBlob: Blob | null;
   }) {
+    if (editingUpload) {
+      let finalImageUrl = payload.imageDataUrl;
+      if (payload.imageBlob) {
+        const uploadedUrl = await uploadPhotoToStorage(payload.imageBlob, editingUpload.id);
+        if (uploadedUrl) {
+          finalImageUrl = uploadedUrl;
+        }
+      }
+
+      const updatedUpload: UploadItem = {
+        ...editingUpload,
+        promptId: payload.promptId,
+        caption: payload.caption,
+        location: payload.location,
+        timeTag: payload.timeTag,
+        weatherTag: payload.weatherTag,
+        image: finalImageUrl,
+      };
+
+      const nextUploads = uploads.map((u) =>
+        u.id === updatedUpload.id ? updatedUpload : u
+      );
+      setUploads(nextUploads);
+      saveLocalSnapshot(nextUploads, merchRequests, xp);
+
+      const updateResult = await updateUpload(updatedUpload);
+      setIsModalOpen(false);
+      setEditingUpload(null);
+
+      if (!updateResult.ok) {
+        showToast(`Updated locally only: ${updateResult.error}`);
+      } else {
+        showToast("Post updated!");
+      }
+      return;
+    }
+
     const uploadId = "u_" + Date.now();
     const prompt = prompts.find((p) => p.id === payload.promptId) || prompts[0];
 
@@ -529,6 +608,8 @@ export function JournalApp() {
             onSignOut={handleSignOut}
             onBackToOwnProfile={handleOpenOwnProfile}
             onOpenPrompts={() => switchTab("prompts")}
+            onEditUpload={handleStartEditUpload}
+            onDeleteUpload={handleRequestDeleteUpload}
           />
         )}
       </main>
@@ -550,10 +631,59 @@ export function JournalApp() {
       <UploadModal
         isOpen={isModalOpen}
         initialPromptId={modalPromptId}
+        editingUpload={editingUpload}
         prompts={prompts}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingUpload(null);
+        }}
         onSubmit={handleUploadSubmit}
       />
+
+      {deletingUpload && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete Post"
+        >
+          <div className="pixel-box-lg w-full max-w-sm p-5 sm:p-6 bg-white space-y-4">
+            <div className="flex items-center justify-between border-b border-cobalt pb-3">
+              <h2 className="font-display text-xl text-cobalt">Delete Post?</h2>
+              <button
+                type="button"
+                onClick={() => setDeletingUpload(null)}
+                disabled={isDeleting}
+                className="pixel-btn-sm w-8 h-8 bg-white hover:bg-cobalt hover:text-white font-mono text-xs font-bold"
+              >
+                X
+              </button>
+            </div>
+            <p className="font-mono text-xs text-cobalt/85 leading-relaxed">
+              Remove <span className="font-bold">&ldquo;{deletingUpload.caption}&rdquo;</span> from
+              your photo journal? This cannot be undone.
+            </p>
+            <div className="flex gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeletingUpload(null)}
+                disabled={isDeleting}
+                className="pixel-btn flex-1 bg-white text-cobalt font-mono text-xs font-bold py-2.5 hover:bg-ice"
+              >
+                CANCEL
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteUpload}
+                disabled={isDeleting}
+                className="pixel-btn flex-1 bg-cobalt text-white font-mono text-xs font-bold py-2.5 hover:bg-white hover:text-cobalt disabled:opacity-50"
+              >
+                {isDeleting ? "DELETING..." : "DELETE POST"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Notification */}
       {toastMsg && (

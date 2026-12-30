@@ -503,6 +503,68 @@ export async function persistUpload(
   return { ok: true };
 }
 
+export async function updateUpload(
+  upload: UploadItem
+): Promise<{ ok: boolean; error?: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { ok: false, error: "Supabase not configured (using localStorage only)" };
+  }
+
+  const explorerId = getExplorerId();
+  const { error } = await supabase
+    .from("uploads")
+    .update({
+      prompt_id: upload.promptId,
+      caption: upload.caption,
+      location: upload.location,
+      time_tag: upload.timeTag,
+      weather_tag: upload.weatherTag,
+      image_url: upload.image,
+    })
+    .eq("id", upload.id)
+    .eq("explorer_id", explorerId);
+
+  if (error) {
+    console.error("Supabase updateUpload error:", error.message);
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}
+
+export async function deleteUpload(
+  uploadId: string,
+  imageUrl?: string
+): Promise<{ ok: boolean; error?: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { ok: false, error: "Supabase not configured (using localStorage only)" };
+  }
+
+  const explorerId = getExplorerId();
+  const { error } = await supabase
+    .from("uploads")
+    .delete()
+    .eq("id", uploadId)
+    .eq("explorer_id", explorerId);
+
+  if (error) {
+    console.error("Supabase deleteUpload error:", error.message);
+    return { ok: false, error: error.message };
+  }
+
+  const marker = "/storage/v1/object/public/journal-photos/";
+  if (imageUrl && imageUrl.includes(marker)) {
+    const objectPath = imageUrl.split(marker)[1]?.split("?")[0];
+    if (objectPath) {
+      await supabase.storage.from("journal-photos").remove([decodeURIComponent(objectPath)]);
+    }
+  }
+
+  return { ok: true };
+}
+
 export async function persistLikeToggle(
   uploadId: string,
   liked: boolean

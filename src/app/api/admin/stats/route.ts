@@ -90,23 +90,24 @@ export async function GET(request: Request) {
       votesByUpload.set(v.upload_id, (votesByUpload.get(v.upload_id) ?? 0) + 1);
     }
 
-    const topUploads = uploads
-      .map((u) => {
-        const likeCount = likesByUpload.get(u.id) ?? 0;
-        const voteCount = votesByUpload.get(u.id) ?? 0;
-        return {
-          id: u.id,
-          promptId: u.prompt_id,
-          caption: u.caption,
-          author: u.author,
-          location: u.location,
-          image: u.image_url,
-          likes: likeCount,
-          dropVotes: voteCount,
-          score: likeCount + voteCount,
-          createdAt: u.created_at,
-        };
-      })
+    const allUploads = uploads.map((u) => {
+      const likeCount = likesByUpload.get(u.id) ?? 0;
+      const voteCount = votesByUpload.get(u.id) ?? 0;
+      return {
+        id: u.id,
+        promptId: u.prompt_id,
+        caption: u.caption,
+        author: u.author,
+        location: u.location,
+        image: u.image_url,
+        likes: likeCount,
+        dropVotes: voteCount,
+        score: likeCount + voteCount,
+        createdAt: u.created_at,
+      };
+    });
+
+    const topUploads = [...allUploads]
       .sort((a, b) => b.score - a.score)
       .slice(0, 6);
 
@@ -140,6 +141,7 @@ export async function GET(request: Request) {
         dailyTrend,
         prompts: promptStats,
         topUploads,
+        uploads: allUploads,
         merchRequests,
       },
       {

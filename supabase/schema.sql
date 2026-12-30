@@ -152,6 +152,8 @@ ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Public read prompts" ON public.prompts FOR SELECT USING (true);
 CREATE POLICY "Public read uploads" ON public.uploads FOR SELECT USING (true);
 CREATE POLICY "Public insert uploads" ON public.uploads FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public update uploads" ON public.uploads FOR UPDATE USING (true) WITH CHECK (true);
+CREATE POLICY "Public delete uploads" ON public.uploads FOR DELETE USING (true);
 
 CREATE POLICY "Public read likes" ON public.likes FOR SELECT USING (true);
 CREATE POLICY "Public insert likes" ON public.likes FOR INSERT WITH CHECK (true);
@@ -190,3 +192,7 @@ CREATE POLICY "Public read journal-photos"
 CREATE POLICY "Public upload journal-photos"
   ON storage.objects FOR INSERT
   WITH CHECK (bucket_id = 'journal-photos');
+
+CREATE POLICY "Public delete journal-photos"
+  ON storage.objects FOR DELETE
+  USING (bucket_id = 'journal-photos');
