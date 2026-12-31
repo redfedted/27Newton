@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import { PRESET_PHOTOS } from "@/lib/constants";
 import { compressImageToWebP } from "@/lib/image-utils";
 import type { PromptItem, TimeOfDay, UploadItem, WeatherMood } from "@/types/journal";
@@ -90,6 +90,25 @@ export function UploadModal({
     }
   }
 
+  function handleFormKeyDown(e: KeyboardEvent<HTMLFormElement>) {
+    if (e.key !== "Enter") return;
+
+    const target = e.target;
+    if (!(target instanceof HTMLInputElement)) return;
+
+    e.preventDefault();
+
+    const focusable = Array.from(
+      e.currentTarget.querySelectorAll<HTMLElement>(
+        'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button[type="submit"]:not([disabled])',
+      ),
+    );
+    const currentIndex = focusable.indexOf(target);
+    if (currentIndex !== -1 && currentIndex + 1 < focusable.length) {
+      focusable[currentIndex + 1].focus();
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!caption.trim() || isSaving) return;
@@ -131,7 +150,7 @@ export function UploadModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="space-y-4">
           <div>
             <label className="block font-mono text-xs font-bold mb-1.5">SELECT PROMPT</label>
             <select
